@@ -66,6 +66,41 @@ main{max-width:1200px;margin:0 auto;padding:16px 16px 56px;display:grid;gap:16px
 .hall-carte .suite{color:var(--ink-2);font-size:12px;border-top:1px solid var(--grid);padding-top:6px;margin-top:auto}
 .hall-carte.libre .qui{color:var(--ink-2);font-style:italic;font-weight:500}
 
+/* Hall of fame : trophée = carte comme « Classement des fossoyeurs » (podium + classement complet déroulant) */
+.grille.trophees{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));align-items:start}
+.trophee h2{margin-bottom:12px}
+.trophee .podium{margin-bottom:10px}
+.marche .medt{display:flex;justify-content:center;margin-bottom:4px}
+.medaille{position:relative;width:76px;aspect-ratio:1}
+.marche.r1 .medaille{width:100px}
+/* centre et diamètre du disque de chaque cadre (mesurés sur les images) : fond de la couleur du métal, icône par-dessus */
+.medaille.m1{--cx:50.2%;--cy:49.8%;--d:60%;--w:52%;--c1:#f6d98a;--c2:#b9892f;--c3:#6b4812}
+.medaille.m2{--cx:49.7%;--cy:47.3%;--d:59%;--w:50%;--c1:#f4f6fa;--c2:#aab1bc;--c3:#5c626c}
+.medaille.m3{--cx:50%;--cy:44.4%;--d:62.6%;--w:53%;--c1:#e8a874;--c2:#a8672f;--c3:#5c3016}
+.medaille.m4{--cx:50.3%;--cy:50.5%;--d:59.4%;--w:50%}
+.medaille::before{content:"";position:absolute;width:var(--d);height:var(--d);border-radius:50%;left:calc(var(--cx) - var(--d) / 2);top:calc(var(--cy) - var(--d) / 2);
+  background:radial-gradient(circle at 35% 30%,var(--c1),var(--c2) 55%,var(--c3))}
+/* violet : terne, terre craquelée comme un désert aride (texture + voile sombre) */
+.medaille.m4::before{background:radial-gradient(circle at 35% 30%,rgba(60,45,80,.15),rgba(35,25,50,.5)),url(images/fond_violet.webp) center/cover #6b5a82}
+/* trophée des trophées : coupes fissurées au lieu des médailles rondes */
+.coupe{width:76px;height:76px}.marche.r1 .coupe{width:100px;height:100px}
+.coupe img{display:block;width:100%;height:100%;object-fit:contain}
+.podium.duo .marche.r1{order:1}.podium.duo .marche.r2{order:2}
+.medaille .cadre{position:relative;z-index:1;display:block;width:100%;height:100%}
+.medaille .tr,.medaille .num-rang{position:absolute;z-index:2;width:var(--w);height:var(--w);left:calc(var(--cx) - var(--w) / 2);top:calc(var(--cy) - var(--w) / 2)}
+.medaille .tr{object-fit:contain}
+.medaille .num-rang{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;color:#1a1a1a}
+.marche .qui small{display:block;font-weight:400;color:var(--ink-2);font-size:11px}
+.vide-t{color:var(--ink-2);font-style:italic;margin:0 0 10px}
+.classement-t{border-top:1px solid var(--grid);padding-top:8px}
+.classement-t summary{cursor:pointer;list-style:none;color:var(--ink-2);font-size:12px;display:flex;align-items:center;gap:6px;user-select:none}
+.classement-t summary::-webkit-details-marker{display:none}
+.classement-t summary::before{content:"▸";display:inline-block;transition:transform .15s;font-size:13px}
+.classement-t[open] summary::before{transform:rotate(90deg)}
+.classement-t summary:hover{color:var(--ink)}
+.classement-t .defil{margin-top:6px}
+.classement-t tr.sans td{color:var(--ink-2);font-style:italic}
+
 /* tableaux */
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--ink-2);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border-strong);white-space:nowrap;

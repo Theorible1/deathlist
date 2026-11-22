@@ -262,6 +262,7 @@ const TROPHEES = {
   orfevre: ["Chercheur d'or / Orfèvre", "le plus de nominés solitaires", "La liste avec le plus de personnalités nommées par elle seule (2 points chacune).", v => v + " nominés solitaires"],
   "captain-obvious": ["Captain obvious", "le plus de nominés multiples", "La liste avec le plus de personnalités nommées dans plus de deux listes (1 point chacune).", v => v + " nominés multiples"],
   "we-can-do-it": ["We can do it !", "le plus de femmes", "La liste avec le plus de femmes nommées.", v => v + (v > 1 ? " femmes" : " femme")],
+  "trophee-des-trophees": ["Le trophée des trophées", "le plus de trophées remportés", "Le joueur qui détient le plus de trophées de l'année : une première place compte pour un trophée, ex aequo compris.", v => v + (v > 1 ? " trophées" : " trophée")],
 };
 const RECORDS = {
   "serial-faucheur": ["Serial faucheur", "le plus d'éditions gagnées de suite", "Le joueur qui a remporté le plus d'éditions consécutives (2018 et 2020 se suivent : pas d'édition 2019).", v => v + (v > 1 ? " éditions de suite" : " édition")],
@@ -279,26 +280,88 @@ const RECORDS = {
 };
 
 // Identifiants dont l'icône existe dans page\images\ (à compléter quand Quentin livre les dessins).
-const ICONES_HALL = new Set([]);
-function carteHall(meta, id, corps, suite, libre) {
-  const [jeu, detail, info] = meta[id];
-  return `<div class="hall-carte${libre ? " libre" : ""}">
-    ${ICONES_HALL.has(id) ? `<div class="ico"><img src="images/tr_${id}.webp" alt="" height="64" loading="lazy"></div>` : ""}
-    <h3>${titre(jeu, detail, info)}</h3>${corps}${suite ? `<div class="suite">${suite}</div>` : ""}</div>`;
+const ICONES_HALL = new Set(["gachette", "quatrevingtdixplus5", "peril-jeune", "old-timer", "diplomatico", "france", "orfevre", "captain-obvious", "we-can-do-it",
+  "serial-faucheur", "maitre-de-la-mort", "one-shot", "hitman", "poulidor", "oeil-du-tigre", "derniere-minute", "tombeau-ouvert", "youth-the-force", "strict-minimum", "dream-team", "pas-de-quartier"]);
+
+// Médaille d'un rang (or, argent, bronze, violet : mêmes couleurs que le podium de Suivi mortuaire) : cadre rond, fond
+// de la couleur du métal, icône du trophée dans le disque. Sans icône : le numéro du rang. Forme « coupe » : une coupe
+// fissurée de la couleur du rang (trophée des trophées).
+function medaille(id, r, forme) {
+  if (forme === "coupe") return `<div class="coupe"><img src="images/coupe_${r}.webp" alt="${MEDAILLES[r - 1]}" loading="lazy"></div>`;
+  return `<div class="medaille m${r}"><img class="cadre" src="images/medaille_${r}.webp" alt="${MEDAILLES[r - 1]}" loading="lazy">
+    ${ICONES_HALL.has(id) ? `<img class="tr" src="images/tr_${id}.webp" alt="" loading="lazy">` : `<span class="num-rang">${r}</span>`}</div>`;
+}
+
+// Trophée = même mise en page que « Classement des fossoyeurs » : podium « qui glisse » (or au centre et plus grand,
+// jusqu'à la 4e place, ex aequo sur une même marche), puis flèche qui déroule le classement de tous les joueurs.
+// Rangs à la compétition : les valeurs égales ont le même rang (1, 2, 2, 4...). `liste` est déjà triée, la meilleure d'abord.
+function avecRangs(liste) {
+  const cl = liste.map((x, i, a) => ({ ...x, rang: i > 0 && x.valeur === a[i - 1].valeur ? 0 : i + 1 }));
+  cl.forEach((x, i) => { if (!x.rang) x.rang = cl[i - 1].rang; });
+  return cl;
+}
+
+// Carte de classement commune aux trophées, aux records et au trophée des trophées. `lignes` : [{rang, nom (texte), val
+// (texte), valSeule (texte quand plusieurs ex aequo, facultatif), podium (false : hors podium)}]. Options : sans (noms
+// « pas encore »), colonne (titre de la colonne des noms), forme (« coupe »), vide (texte sans classement), max (nombre
+// de lignes du classement complet).
+function carteRang(id, meta, lignes, { sans = [], colonne = "Joueur", forme = "", vide = "Personne pour l'instant", max = 0 } = {}) {
+  const [jeu, detail, info] = meta;
+  const pod = lignes.filter(x => x.rang <= 4 && x.podium !== false);
+  const marches = [...new Set(pod.map(x => x.rang))].map(r => pod.filter(x => x.rang === r));
+  // deux marches seulement : l'or à gauche, l'argent à droite
+  const podiumHtml = marches.length ? `<div class="podium${marches.length === 2 ? " duo" : ""}" style="grid-template-columns:repeat(${marches.length},minmax(0,1fr))">${marches.map((ls, i) => {
+    const r = ls[0].rang;
+    // seulement les noms sous la médaille (au plus 3, puis « + N autres ») ; la valeur et le détail sont dans le classement
+    // complet, et en infobulle
+    const long = ls.length > 3 || (ls.length > 2 && ls.map(x => x.nom).join(", ").length > 32);
+    const noms = long ? ls.slice(0, 2).map(x => esc(x.nom)).join(", ") + ` <small>+ ${ls.length - 2} autres</small>` : ls.map(x => esc(x.nom)).join(", ");
+    const val = ls.length > 1 && ls[0].valSeule ? ls[0].valSeule : ls[0].val;
+    const bulle = `${r}${r === 1 ? "er" : "e"}${ls.length > 1 ? " ex aequo" : ""} : ${ls.map(x => x.nom).join(", ")} (${val})`;
+    return `<div class="marche r${i + 1}" title="${esc(bulle)}">
+      <div class="medt">${medaille(id, r, forme)}</div>
+      <div class="qui">${noms}</div></div>`;
+  }).join("")}</div>` : `<p class="vide-t">${vide}</p>`;
+  const vues = max && lignes.length > max ? lignes.slice(0, max) : lignes;
+  const corps = vues.map(x => `<tr><td class="rang">${x.rang}</td><td>${esc(x.nom)}</td><td class="num">${esc(x.val)}</td></tr>`).join("")
+    + (vues.length < lignes.length ? `<tr class="sans"><td class="rang">…</td><td colspan="2">${lignes.length - vues.length} autres lignes non affichées</td></tr>` : "")
+    + sans.map(j => `<tr class="sans"><td class="rang">·</td><td>${esc(j)}</td><td class="num">pas encore</td></tr>`).join("");
+  return `<section class="carte trophee"><h2>${titre(jeu, detail, info)}</h2>${podiumHtml}
+    ${lignes.length ? `<details class="classement-t"><summary>Classement complet</summary>
+      <div class="defil"><table><thead><tr><th class="centre">Rang</th><th>${colonne}</th><th class="num">Valeur</th></tr></thead><tbody>${corps}</tbody></table></div>
+    </details>` : ""}</section>`;
+}
+
+// Trophée de l'année : classement de tous les joueurs qui ont une valeur, les autres en « pas encore ».
+function carteTrophee(annee, t, valTxt) {
+  const ed = D.editions.find(e => e.annee === annee);
+  const cl = avecRangs(t.classement);
+  const sans = ed.participants.map(p => p.joueurs[0]).filter(j => !cl.some(x => x.joueur === j));
+  return carteRang(t.id, TROPHEES[t.id], cl.map(x => ({ rang: x.rang, nom: x.joueur, val: valTxt(x), valSeule: valTxt(x, true) })), { sans });
+}
+
+// Trophée des trophées : qui détient le plus de trophées (une 1re place = un trophée, ex aequo compris). Coupes fissurées.
+// Seuls ceux qui ont au moins un trophée montent sur le podium ; tous les joueurs figurent dans le classement complet.
+function carteTropheeDesTrophees(annee, T) {
+  const ed = D.editions.find(e => e.annee === annee);
+  const n = {};
+  ed.participants.forEach(p => { n[p.joueurs[0]] = 0; });
+  T.forEach(t => t.gagnants.forEach(g => { n[g.joueur] = (n[g.joueur] || 0) + 1; }));
+  const tri = Object.keys(n).map(j => ({ joueur: j, valeur: n[j] })).sort((a, b) => b.valeur - a.valeur || a.joueur.localeCompare(b.joueur, "fr"));
+  const fmt = TROPHEES["trophee-des-trophees"][3];
+  return carteRang("trophee-des-trophees", TROPHEES["trophee-des-trophees"],
+    avecRangs(tri).map(x => ({ rang: x.rang, nom: x.joueur, val: fmt(x.valeur), podium: x.valeur > 0 })), { forme: "coupe", vide: "Aucun trophée remporté pour l'instant" });
 }
 
 function blocTrophees(annee, dateLimite, enCours) {
   const T = M.trophees(D, annee, dateLimite);
   const cartes = T.map(t => {
     const fmt = TROPHEES[t.id][3];
-    if (!t.gagnants.length) return carteHall(TROPHEES, t.id, `<div class="qui">Personne pour l'instant</div>`, "", true);
-    const g0 = t.gagnants[0];
-    const val = fmt ? fmt(g0.valeur) : g0.detail.replace(/\d{4}-\d{2}-\d{2}/, dateFr);
-    const suivants = fmt ? t.classement.slice(t.gagnants.length, t.gagnants.length + 3).map(x => `${esc(x.joueur)} (${fmt(x.valeur)})`).join(" · ") : "";
-    return carteHall(TROPHEES, t.id, `<div class="qui">${t.gagnants.map(g => esc(g.joueur)).join(", ")}${t.gagnants.length > 1 ? " <small>(ex aequo)</small>" : ""}</div>
-      <div class="val">${esc(val)}</div>`, suivants ? "Ensuite : " + suivants : "");
-  }).join("");
-  return `<div class="hall">${cartes}</div>`;
+    // trophées « date » : « Nom de la personnalité, date » ; à égalité (plusieurs joueurs), la date seule
+    const valTxt = (x, seule) => fmt ? fmt(x.valeur) : (seule ? dateFr(x.detail.match(/\d{4}-\d{2}-\d{2}/)[0]) : x.detail.replace(/\d{4}-\d{2}-\d{2}/, dateFr));
+    return carteTrophee(annee, t, valTxt);
+  }).join("") + carteTropheeDesTrophees(annee, T);
+  return `<div class="grille trophees">${cartes}</div>`;
 }
 
 let archiveTrophees = null;
@@ -312,21 +375,23 @@ function vueHall() {
     <section class="carte" data-sec="h-records">
       <h2>${titre("Les records", "toutes éditions confondues",
         "Records de toutes les éditions terminées. L'année en cours n'y entre qu'une fois finie, sauf les deux records de date (décès le plus tardif et le plus rapide).")}</h2>
-      <div class="hall">${blocRecords()}</div>
+      ${blocRecords()}
     </section>
     ${eds.length ? `<section class="carte" data-sec="h-archives-trophees" id="bloc-arch-trophees"></section>` : ""}`;
 }
 
+// Records : même carte que les trophées (podium de 4, classement complet déroulant). Une ligne par (édition, joueur) ;
+// records de date : une ligne par personnalité, classement tronqué à 20 lignes.
 function blocRecords() {
-  return M.records(D, H, AUJ).map(r => {
+  const cartes = M.records(D, H, AUJ).map(r => {
     const meta = RECORDS[r.id], fmt = meta[3];
-    if (!r.gagnants.length) return carteHall(RECORDS, r.id, `<div class="qui">Pas encore de record</div>`, "", true);
-    const lignes = r.dates
-      ? r.gagnants.map(g => `<div class="qui" style="font-size:15px">${esc(g.nom)}</div><div class="val">${dateFr(g.date)} · ${g.joueurs.map(esc).join(", ")}</div>`).join("")
-      : r.gagnants.map(g => `<div class="qui">${g.joueur === String(g.annee) ? "Année " + g.annee : esc(g.joueur) + (g.annee ? ` <small>${g.annee}</small>` : "")}</div>
-          <div class="val">${fmt(g.valeur)}${g.detail ? " · " + esc(g.detail) : ""}</div>`).join("");
-    return carteHall(RECORDS, r.id, lignes, "");
+    const cl = avecRangs(r.classement || []);
+    const lignes = cl.map(x => r.dates
+      ? { rang: x.rang, nom: x.nom, val: `${dateFr(x.date)} · ${x.joueurs.join(", ")}` }
+      : { rang: x.rang, nom: x.joueur === String(x.annee) ? "Année " + x.annee : x.joueur + (x.annee ? ` (${x.annee})` : ""), val: fmt(x.valeur) + (x.detail ? " · " + x.detail : ""), podium: x.valeur > 0 });
+    return carteRang(r.id, meta, lignes, { colonne: r.dates ? "Personnalité" : "Joueur", vide: "Pas encore de record", max: r.dates ? 20 : 0 });
   }).join("");
+  return `<div class="grille trophees">${cartes}</div>`;
 }
 
 // Archives des trophées : les années terminées, à partir de 2026 (visible dès que 2027 commence).
@@ -498,7 +563,7 @@ function blocArchivesListes() {
 // ───────────── navigation ─────────────
 
 function afficher() {
-  const onglet = { "#joueur": "joueur", "#archives": "archives", "#hall": "hall", "#admin": "admin" }[location.hash] || "global";
+  const onglet = { "#joueur": "joueur", "#archives": "archives", "#hall": "hall", "#test": "test", "#admin": "admin" }[location.hash] || "global";
   document.querySelectorAll("nav.menu a").forEach(a => a.toggleAttribute("aria-current", a.dataset.onglet === onglet));
   if (onglet === "admin") {
     document.getElementById("titre").textContent = "La morgue (administration)";
@@ -511,6 +576,12 @@ function afficher() {
     document.getElementById("titre").textContent = "Hall of fame";
     document.getElementById("contenu").innerHTML = vueHall();
     blocArchivesTrophees();
+    appliquerReplis();
+  } else if (onglet === "test") {
+    // onglet d'essai (test_hall.js) : propositions de mise en page du Hall of fame, à retirer une fois le choix fait
+    document.getElementById("titre").textContent = "Test : nouvelles mises en page du Hall of fame";
+    document.getElementById("contenu").innerHTML = vueTest();
+    brancherTest();
     appliquerReplis();
   } else if (onglet === "archives") {
     document.getElementById("titre").textContent = "Les archives";

@@ -289,14 +289,16 @@
       });
     });
     function md(iso) { return iso.slice(5); }
+    // classement des décès par jour et mois (valeur = mois * 100 + jour), le meilleur d'abord ; les ex aequo gagnent ensemble
     function parDate(sens) {
       var vus = {}, uniques = tous.filter(function (x) { var k = x.nom + x.date; if (vus[k]) return false; vus[k] = 1; return true; });
-      var m = uniques.map(function (x) { return { x: x, v: Number(md(x.date).slice(0, 2)) * 100 + Number(md(x.date).slice(3)) }; })
-        .sort(function (a, b) { return sens * (b.v - a.v); });
-      return m.filter(function (z) { return z.v === m[0].v; }).map(function (z) { return z.x; });
+      var m = uniques.map(function (x) { var z = copie(x); z.valeur = Number(md(x.date).slice(0, 2)) * 100 + Number(md(x.date).slice(3)); return z; })
+        .sort(function (a, b) { return sens * (b.valeur - a.valeur); });
+      return { classement: m, gagnants: m.filter(function (z) { return z.valeur === m[0].valeur; }) };
     }
-    res.push({ id: "derniere-minute", gagnants: parDate(1), dates: true });
-    res.push({ id: "tombeau-ouvert", gagnants: parDate(-1), dates: true });
+    var dp = parDate(1), dr = parDate(-1);
+    res.push({ id: "derniere-minute", gagnants: dp.gagnants, classement: dp.classement, dates: true });
+    res.push({ id: "tombeau-ouvert", gagnants: dr.gagnants, classement: dr.classement, dates: true });
     return res;
   }
 

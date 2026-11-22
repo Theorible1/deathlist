@@ -1,0 +1,115 @@
+/* Onglet « Test » : trois propositions de mise en page du Hall of fame (22/11/2026). À retirer avec test_hall.js une fois le choix fait. */
+
+/* pastilles de couleur des rangs */
+.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px;flex:none}
+.pt.m1{background:radial-gradient(circle at 35% 30%,#f6d98a,#b9892f)}
+.pt.m2{background:radial-gradient(circle at 35% 30%,#f4f6fa,#8d949e)}
+.pt.m3{background:radial-gradient(circle at 35% 30%,#e8a874,#8a5226)}
+.pt.m4{background:radial-gradient(circle at 35% 30%,#a88bd0,#5b3f86)}
+small.autres{color:var(--ink-2);font-weight:400;font-size:.85em;white-space:nowrap}
+.glose-tr{color:var(--ink-2);font-size:12px;font-style:italic}
+.explic{color:var(--ink-2);font-size:13px;margin:6px 0 0}
+tr.tete td{font-weight:700}
+
+/* ───── Proposition 1 : vitrine ───── */
+.p1 .vedette{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:18px 22px;margin-bottom:16px;
+  border:1px solid color-mix(in srgb,#d4a843 45%,var(--border));border-radius:var(--rayon);
+  background:radial-gradient(ellipse at 10% 50%,color-mix(in srgb,#d4a843 16%,transparent),transparent 60%),var(--surface-2)}
+.p1 .coupe-v .coupe{width:110px;height:110px}
+.p1 .nom-tr{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);font-weight:650}
+.p1 .nom-tr small{text-transform:none;letter-spacing:0;font-style:italic;font-weight:400}
+.p1 .gagnant-v{font-size:28px;font-weight:800;line-height:1.15;margin:4px 0 2px}
+.p1 .valeur{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.p1 .suivants{margin-top:8px;font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.p1 .suivants .sep{margin:0 8px;opacity:.5}
+.p1 .armoires{display:flex;flex-direction:column;gap:10px}
+.p1 .armoire b{font-size:12px;color:var(--ink-2);font-weight:600}
+.p1 .mini-med{display:flex;gap:2px;margin-top:2px}
+.p1 .mini-med .medaille{width:42px}
+.p1 .vitrine{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.p1 .tuile-tr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 10px 12px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rayon);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+.p1 .tuile-tr:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface-2)}
+.p1 .tuile-tr .ic .medaille,.p1 .tuile-tr .ic .coupe{width:78px;height:auto}
+.p1 .tuile-tr .ic .coupe{height:78px}
+.p1 .tuile-tr .nom-tr{margin-top:4px}
+.p1 .tuile-tr .glose-tr{font-size:11px;line-height:1.3;min-height:2.6em}
+.p1 .tuile-tr .gagnant{font-size:17px;font-weight:750;margin-top:6px;line-height:1.2}
+.p1 .tuile-tr .gagnant.libre{font-size:13px;font-style:italic;font-weight:500;color:var(--ink-2)}
+.p1 .tuile-tr .suivants{justify-content:center;border-top:1px solid var(--grid);padding-top:7px;margin-top:auto;width:100%;font-size:11.5px}
+.p1 .tuile-tr .valeur{font-size:12px}
+.fen{border:1px solid var(--border-strong);border-radius:var(--rayon);background:var(--surface);color:var(--ink);padding:0;width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.fen::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+.fen .carte{border:0;box-shadow:none;padding:18px 20px 8px}
+.fen .explic{padding:0 20px 18px}
+.fen .fermer{position:absolute;right:10px;top:8px;border:0;background:transparent;font-size:22px;line-height:1;padding:4px 8px;color:var(--ink-2);z-index:3}
+@media (max-width:640px){.p1 .vedette{grid-template-columns:auto 1fr}.p1 .armoires{grid-column:1/-1}.p1 .gagnant-v{font-size:22px}.p1 .vitrine{grid-template-columns:repeat(2,1fr)}.p1 .coupe-v .coupe{width:80px;height:80px}}
+
+/* ───── Proposition 2 : palmarès ───── */
+.p2 .palmares{border:1px solid var(--border);border-radius:var(--rayon);overflow:hidden}
+.p2 .entete-p,.p2 .ligne-p>summary{display:grid;grid-template-columns:minmax(250px,1.3fr) repeat(3,minmax(0,1fr)) 22px;gap:12px;align-items:center;padding:8px 14px}
+.p2 .entete-p{background:var(--surface-2);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);font-weight:650;border-bottom:1px solid var(--border-strong)}
+.p2 .entete-p img{height:22px;vertical-align:middle;margin-right:4px}
+.p2 .ligne-p{border-bottom:1px solid var(--grid)}
+.p2 .ligne-p:last-child{border-bottom:0}
+.p2 .ligne-p>summary{list-style:none;cursor:pointer}
+.p2 .ligne-p>summary::-webkit-details-marker{display:none}
+.p2 .ligne-p>summary:hover{background:var(--surface-2)}
+.p2 .ligne-p[open]>summary{background:var(--surface-2)}
+.p2 .ligne-p.star>summary{background:color-mix(in srgb,#d4a843 10%,var(--surface))}
+.p2 .tr-nom{display:flex;gap:10px;align-items:center;min-width:0}
+.p2 .tr-nom .medaille,.p2 .tr-nom .coupe{width:48px;height:auto;flex:none}.p2 .tr-nom .coupe{height:48px}
+.p2 .tr-nom b{display:block;font-size:14px}
+.p2 .tr-nom small{display:block;color:var(--ink-2);font-size:11.5px;font-style:italic;line-height:1.3}
+.p2 .place{display:flex;align-items:flex-start;gap:2px;min-width:0}
+.p2 .place .pt{margin-top:6px}
+.p2 .place b{display:block;font-size:13.5px;overflow-wrap:anywhere;line-height:1.3}
+.p2 .place small{display:block;color:var(--ink-2);font-size:11.5px;font-variant-numeric:tabular-nums;line-height:1.3}
+.p2 .place .rg{font-style:italic}
+.p2 .vide-p{color:var(--ink-2);opacity:.5;padding-left:14px}
+.p2 .chev{color:var(--ink-2);transition:transform .15s;text-align:center}
+.p2 .ligne-p[open] .chev{transform:rotate(90deg)}
+.p2 .deplie{padding:4px 14px 14px 72px;background:var(--surface-2)}
+.p2 .deplie .explic{margin:0 0 8px}
+.p2 .deplie table{background:var(--surface)}
+@media (max-width:760px){
+  .p2 .entete-p{display:none}
+  .p2 .ligne-p>summary{grid-template-columns:1fr 1fr 1fr;gap:6px 10px}
+  .p2 .tr-nom{grid-column:1/-1}.p2 .chev{display:none}
+  .p2 .deplie{padding-left:14px}}
+
+/* ───── Proposition 3 : projecteur ───── */
+.p3 .projecteur{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
+.p3 .liste-p3{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:70px;padding-right:4px}
+.p3 .groupe{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);font-weight:650;margin:10px 0 4px 6px}
+.p3 .groupe:first-child{margin-top:0}
+.p3 .item-p3{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid transparent;background:transparent;padding:4px 8px;border-radius:10px;color:var(--ink)}
+.p3 .item-p3:hover{background:var(--surface-2)}
+.p3 .item-p3.on{background:var(--surface-2);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.p3 .item-p3 .medaille,.p3 .item-p3 .coupe{width:40px;height:auto;flex:none}.p3 .item-p3 .coupe{height:40px}
+.p3 .item-p3 .t{min-width:0}
+.p3 .item-p3 b{display:block;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3 .item-p3 small{display:block;font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3 .scene{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rayon);padding:20px 22px;min-width:0}
+.p3 .tete-scene{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.p3 .grand-ic .medaille,.p3 .grand-ic .coupe{width:120px;height:auto}.p3 .grand-ic .coupe{height:120px}
+.p3 .titre-scene{font-size:26px;font-weight:800;line-height:1.15}
+.p3 .podium .marche{background:var(--surface)}
+.p3 .marche .combien{margin-top:2px}
+.p3 .sous-t{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:18px 0 6px}
+.p3 .scene table{background:var(--surface)}
+@media (max-width:860px){
+  .p3 .projecteur{grid-template-columns:1fr}
+  .p3 .liste-p3{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px}
+  .p3 .groupe{display:none}
+  .p3 .item-p3{flex-direction:column;flex:none;width:96px;text-align:center;gap:2px}
+  .p3 .item-p3 b{white-space:normal;font-size:11.5px}
+  .p3 .grand-ic .medaille,.p3 .grand-ic .coupe{width:80px}.p3 .titre-scene{font-size:20px}}
+
+/* retouches */
+.p1 .grp{white-space:nowrap}
+.p2 .place b small.autres{display:inline;margin-left:3px}
+small.autres{margin-left:2px}
+.test-choix .barre{margin-top:10px}
+.test-choix .desc-test{margin-top:8px;color:var(--ink-2);font-size:13px}
+.test-choix{background:var(--info-bg);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}

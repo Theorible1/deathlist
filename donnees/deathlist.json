@@ -242,6 +242,14 @@
    "confiance": "haute",
    "source": "https://www.thestrad.com/news/obituary-herbert-blomstedt-1927-2026/22044.article",
    "validee_par": null
+  },
+  {
+   "id": "nigel-starmer-smith",
+   "nom": "Nigel Starmer-Smith",
+   "date": "2026-11-26",
+   "confiance": "moyenne",
+   "source": "https://en.wikipedia.org/wiki/Nigel_Starmer-Smith",
+   "validee_par": null
   }
  ],
  "editions": [
@@ -6789,8 +6797,8 @@
      "joueurs": [
       "Pierre"
      ],
-     "points": 1.5,
-     "deces": 1,
+     "points": 2.5,
+     "deces": 2,
      "liste": [
       "edgar-morin",
       "ahmad-jannati",
@@ -6861,8 +6869,8 @@
      "joueurs": [
       "Karen"
      ],
-     "points": 6,
-     "deces": 5,
+     "points": 7,
+     "deces": 6,
      "liste": [
       "dick-van-dyke",
       "judith-magre",
@@ -6909,8 +6917,8 @@
      "joueurs": [
       "Simon"
      ],
-     "points": 5,
-     "deces": 3,
+     "points": 6,
+     "deces": 4,
      "liste": [
       "ethel-caterham",
       "alan-greenspan",
@@ -7904,9 +7912,10 @@
  "a_confirmer": [
   "2025 Karen : 4 décès au tableur et dans le message, 5 lignes grises dans le PDF final : 5 retenus, à confirmer par Gaël",
   "Sexe des 132 personnalités 2026 relevé par Claude (trophée « We can do it ! ») : à vérifier ; Pone : sexe non établi, ne compte pas",
-  "Record « Dream team » : avec décès / (listes x noms), 2021 fait 31,7 % (38 sur 120) et 2022 28,3 % ; Gaël annonce 2022 à 28,6 %",
+  "Record « Dream team » (méthode de Gaël du 01/12/2026, décès / noms différents) : 2025 identique (133 noms, 16,5 %) ; écarts avec ses chiffres en 2022 (81 noms, 18 décès = 22,2 % contre 28,6 %), 2023 (96 noms, 20 décès = 20,8 % contre 20 %) et 2024 (141 noms contre 130)",
   "Règles 2021 à 2023 supposées identiques à 2020",
   "2024, Jean-Baptiste : 4 décès, déduit de sa liste (absent du PDF et du message de Gaël)",
-  "Herbert Blomstedt (4/11/2026) : date ajoutée après la validation de Gaël"
+  "Herbert Blomstedt (4/11/2026) : date ajoutée après la validation de Gaël",
+  "Nigel Starmer-Smith (26/11/2026) : décès signalé par Gaël le 01/12/2026, date lue sur Wikipédia"
  ]
 }

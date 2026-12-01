@@ -254,14 +254,15 @@ function vueGlobale() {
 const f1 = x => nb(x);
 const TROPHEES = {
   gachette: ["Fou de la gâchette", "premier à ouvrir son compteur", "Le premier joueur dont une personnalité de la liste est morte dans l'année.", null],
-  quatrevingtdixplus5: ["90+5", "dernier à engranger des points", "Le joueur qui a marqué des points le plus récemment : il change à chaque nouveau décès.", null],
   "peril-jeune": ["Le péril jeune", "liste la plus jeune", "La liste avec la moyenne d'âge la plus basse (âge au 1er janvier).", v => nb(v) + " ans de moyenne"],
   "old-timer": ["Old timer", "liste la plus âgée", "La liste avec la moyenne d'âge la plus élevée (âge au 1er janvier).", v => nb(v) + " ans de moyenne"],
   diplomatico: ["Diplomatico", "le plus de nationalités", "La liste avec le plus de nationalités différentes représentées.", v => v + " nationalités"],
   france: ["La France, et pas n'importe laquelle", "le plus de Français", "La liste avec le plus de personnalités françaises.", v => v + " Français"],
-  orfevre: ["Chercheur d'or / Orfèvre", "le plus de nominés solitaires", "La liste avec le plus de personnalités nommées par elle seule (2 points chacune).", v => v + " nominés solitaires"],
+  orfevre: ["Chercheur d'or", "","La liste avec le plus de personnalités nommées par elle seule (2 points chacune).", v => v + " nominés solitaires"],
   "captain-obvious": ["Captain obvious", "le plus de nominés multiples", "La liste avec le plus de personnalités nommées dans plus de deux listes (1 point chacune).", v => v + " nominés multiples"],
   "we-can-do-it": ["We can do it !", "le plus de femmes", "La liste avec le plus de femmes nommées.", v => v + (v > 1 ? " femmes" : " femme")],
+  "vieux-diesel": ["Vieux diesel", "dernier à ouvrir son compteur", "Le miroir de « Fou de la gâchette » : le joueur qui a ouvert son compteur le plus tard dans l'année (son premier décès est le plus tardif). Un joueur qui n'a encore rien marqué n'entre pas en compte.", null],
+  // désactivé (hall.js, TROPHEE_DES_TROPHEES_ACTIF), gardé pour plus tard
   "trophee-des-trophees": ["Le trophée des trophées", "le plus de trophées remportés", "Le joueur qui détient le plus de trophées de l'année : une première place compte pour un trophée, ex aequo compris.", v => v + (v > 1 ? " trophées" : " trophée")],
 };
 const RECORDS = {
@@ -271,16 +272,16 @@ const RECORDS = {
   hitman: ["Hitman", "le plus de points sur une édition", "Le plus grand nombre de points marqués par un joueur sur une seule édition.", v => pts(v)],
   poulidor: ["Le Poulidor d'or", "meilleur score d'une 2e place", "Le meilleur score obtenu par un joueur classé deuxième.", v => pts(v)],
   "oeil-du-tigre": ["L'œil du tigre", "meilleur score d'une 3e place", "Le meilleur score obtenu par un joueur classé troisième.", v => pts(v)],
-  "derniere-minute": ["Dernière minute", "décès le plus tardif", "La personnalité morte le plus tard dans l'année (jour et mois), toutes éditions confondues.", null],
-  "tombeau-ouvert": ["À tombeau ouvert", "décès le plus rapide", "La personnalité morte le plus tôt dans l'année (jour et mois), toutes éditions confondues.", null],
+  "tombeau-ouvert": ["À tombeau ouvert", "décès le plus rapide", "Le joueur qui a nommé la personnalité morte le plus tôt dans l'année (jour et mois), toutes éditions confondues. Seul le record compte : un décès de l'année en cours n'y entre que s'il l'égale ou le bat.", null],
+  "derniere-minute": ["Dernière minute", "décès le plus tardif", "Le joueur qui a nommé la personnalité morte le plus tard dans l'année (jour et mois), toutes éditions confondues. Seul le record compte : un décès de l'année en cours n'y entre que s'il l'égale ou le bat.", null],
   "youth-the-force": ["Youth the force", "liste gagnante la plus jeune", "La liste gagnante avec la moyenne d'âge la plus basse.", v => nb(v) + " ans de moyenne"],
   "strict-minimum": ["Strict minimum", "victoire avec le moins de points", "L'édition gagnée avec le moins de points.", v => pts(v)],
-  "dream-team": ["Dream team", "meilleure performance d'équipe (ratio)", "Tous les joueurs d'une année ensemble : décès divisés par le nombre total de noms nommés. Années terminées seulement.", v => nb(v * 100) + " %"],
+  "dream-team": ["Dream team", "meilleure performance d'équipe (ratio)", "Tous les joueurs d'une année ensemble : personnalités mortes dans l'année divisées par le nombre de noms différents nommés cette année-là (une personnalité nommée dans plusieurs listes ne compte qu'une fois). Années terminées seulement.", v => nb(v * 100) + " %"],
   "pas-de-quartier": ["Pas de quartier", "meilleure performance d'équipe (points)", "Tous les joueurs d'une année ensemble : le total de points le plus élevé. Années terminées seulement.", v => pts(v)],
 };
 
 // Identifiants dont l'icône existe dans page\images\ (à compléter quand Quentin livre les dessins).
-const ICONES_HALL = new Set(["gachette", "quatrevingtdixplus5", "peril-jeune", "old-timer", "diplomatico", "france", "orfevre", "captain-obvious", "we-can-do-it",
+const ICONES_HALL = new Set(["gachette", "vieux-diesel","peril-jeune", "old-timer", "diplomatico", "france", "orfevre", "captain-obvious", "we-can-do-it",
   "serial-faucheur", "maitre-de-la-mort", "one-shot", "hitman", "poulidor", "oeil-du-tigre", "derniere-minute", "tombeau-ouvert", "youth-the-force", "strict-minimum", "dream-team", "pas-de-quartier"]);
 
 // Médaille d'un rang (or, argent, bronze, violet : mêmes couleurs que le podium de Suivi mortuaire) : cadre rond, fond
@@ -314,8 +315,9 @@ function carteRang(id, meta, lignes, { sans = [], colonne = "Joueur", forme = ""
     const r = ls[0].rang;
     // seulement les noms sous la médaille (au plus 3, puis « + N autres ») ; la valeur et le détail sont dans le classement
     // complet, et en infobulle
-    const long = ls.length > 3 || (ls.length > 2 && ls.map(x => x.nom).join(", ").length > 32);
-    const noms = long ? ls.slice(0, 2).map(x => esc(x.nom)).join(", ") + ` <small>+ ${ls.length - 2} autres</small>` : ls.map(x => esc(x.nom)).join(", ");
+    const un = [...new Set(ls.map(x => x.nom))]; // un joueur peut détenir un record deux fois (records de date)
+    const long = un.length > 3 || (un.length > 2 && un.join(", ").length > 32);
+    const noms = long ? un.slice(0, 2).map(esc).join(", ") + ` <small>+ ${un.length - 2} autres</small>` : un.map(esc).join(", ");
     const val = ls.length > 1 && ls[0].valSeule ? ls[0].valSeule : ls[0].val;
     const bulle = `${r}${r === 1 ? "er" : "e"}${ls.length > 1 ? " ex aequo" : ""} : ${ls.map(x => x.nom).join(", ")} (${val})`;
     return `<div class="marche r${i + 1}" title="${esc(bulle)}">
@@ -332,78 +334,7 @@ function carteRang(id, meta, lignes, { sans = [], colonne = "Joueur", forme = ""
     </details>` : ""}</section>`;
 }
 
-// Trophée de l'année : classement de tous les joueurs qui ont une valeur, les autres en « pas encore ».
-function carteTrophee(annee, t, valTxt) {
-  const ed = D.editions.find(e => e.annee === annee);
-  const cl = avecRangs(t.classement);
-  const sans = ed.participants.map(p => p.joueurs[0]).filter(j => !cl.some(x => x.joueur === j));
-  return carteRang(t.id, TROPHEES[t.id], cl.map(x => ({ rang: x.rang, nom: x.joueur, val: valTxt(x), valSeule: valTxt(x, true) })), { sans });
-}
-
-// Trophée des trophées : qui détient le plus de trophées (une 1re place = un trophée, ex aequo compris). Coupes fissurées.
-// Seuls ceux qui ont au moins un trophée montent sur le podium ; tous les joueurs figurent dans le classement complet.
-function carteTropheeDesTrophees(annee, T) {
-  const ed = D.editions.find(e => e.annee === annee);
-  const n = {};
-  ed.participants.forEach(p => { n[p.joueurs[0]] = 0; });
-  T.forEach(t => t.gagnants.forEach(g => { n[g.joueur] = (n[g.joueur] || 0) + 1; }));
-  const tri = Object.keys(n).map(j => ({ joueur: j, valeur: n[j] })).sort((a, b) => b.valeur - a.valeur || a.joueur.localeCompare(b.joueur, "fr"));
-  const fmt = TROPHEES["trophee-des-trophees"][3];
-  return carteRang("trophee-des-trophees", TROPHEES["trophee-des-trophees"],
-    avecRangs(tri).map(x => ({ rang: x.rang, nom: x.joueur, val: fmt(x.valeur), podium: x.valeur > 0 })), { forme: "coupe", vide: "Aucun trophée remporté pour l'instant" });
-}
-
-function blocTrophees(annee, dateLimite, enCours) {
-  const T = M.trophees(D, annee, dateLimite);
-  const cartes = T.map(t => {
-    const fmt = TROPHEES[t.id][3];
-    // trophées « date » : « Nom de la personnalité, date » ; à égalité (plusieurs joueurs), la date seule
-    const valTxt = (x, seule) => fmt ? fmt(x.valeur) : (seule ? dateFr(x.detail.match(/\d{4}-\d{2}-\d{2}/)[0]) : x.detail.replace(/\d{4}-\d{2}-\d{2}/, dateFr));
-    return carteTrophee(annee, t, valTxt);
-  }).join("") + carteTropheeDesTrophees(annee, T);
-  return `<div class="grille trophees">${cartes}</div>`;
-}
-
-let archiveTrophees = null;
-function vueHall() {
-  const eds = D.editions.filter(e => e.personnalites && e.annee < ANNEE).map(e => e.annee).sort((a, b) => b - a);
-  return `<section class="carte" data-sec="h-trophees">
-      <h2>${titre("Les trophées", `année ${ANNEE}, remis en jeu chaque année`,
-        "Les trophées de l'année en cours. Ils changent de main au fil des décès et seront remis à zéro à chaque nouvelle année.")}</h2>
-      ${blocTrophees(ANNEE, AUJ)}
-    </section>
-    <section class="carte" data-sec="h-records">
-      <h2>${titre("Les records", "toutes éditions confondues",
-        "Records de toutes les éditions terminées. L'année en cours n'y entre qu'une fois finie, sauf les deux records de date (décès le plus tardif et le plus rapide).")}</h2>
-      ${blocRecords()}
-    </section>
-    ${eds.length ? `<section class="carte" data-sec="h-archives-trophees" id="bloc-arch-trophees"></section>` : ""}`;
-}
-
-// Records : même carte que les trophées (podium de 4, classement complet déroulant). Une ligne par (édition, joueur) ;
-// records de date : une ligne par personnalité, classement tronqué à 20 lignes.
-function blocRecords() {
-  const cartes = M.records(D, H, AUJ).map(r => {
-    const meta = RECORDS[r.id], fmt = meta[3];
-    const cl = avecRangs(r.classement || []);
-    const lignes = cl.map(x => r.dates
-      ? { rang: x.rang, nom: x.nom, val: `${dateFr(x.date)} · ${x.joueurs.join(", ")}` }
-      : { rang: x.rang, nom: x.joueur === String(x.annee) ? "Année " + x.annee : x.joueur + (x.annee ? ` (${x.annee})` : ""), val: fmt(x.valeur) + (x.detail ? " · " + x.detail : ""), podium: x.valeur > 0 });
-    return carteRang(r.id, meta, lignes, { colonne: r.dates ? "Personnalité" : "Joueur", vide: "Pas encore de record", max: r.dates ? 20 : 0 });
-  }).join("");
-  return `<div class="grille trophees">${cartes}</div>`;
-}
-
-// Archives des trophées : les années terminées, à partir de 2026 (visible dès que 2027 commence).
-function blocArchivesTrophees() {
-  const sec = document.getElementById("bloc-arch-trophees"); if (!sec) return;
-  const eds = D.editions.filter(e => e.personnalites && e.annee < ANNEE).map(e => e.annee).sort((a, b) => b - a);
-  if (!eds.includes(Number(archiveTrophees))) archiveTrophees = eds[0];
-  sec.innerHTML = `<h2>${titre("Les archives des trophées", "année par année", "Les trophées de chaque année terminée, tels qu'ils étaient au 31 décembre.")}</h2>
-    <div class="barre">${puces("p-arch-tr", eds.map(a => [a, String(a)]), archiveTrophees)}</div>
-    ${blocTrophees(Number(archiveTrophees), archiveTrophees + "-12-31")}`;
-  brancherPuces("p-arch-tr", v => { archiveTrophees = v; blocArchivesTrophees(); appliquerReplis(); });
-}
+// Vue du Hall of fame (tuiles « Vitrine », archives des trophées) : hall.js.
 
 // ───────────── onglet « Archives » : les trois rubriques d'histoire, déplacées telles quelles ─────────────
 
@@ -446,21 +377,28 @@ function blocGlobal() {
 `;
 }
 
+// « Toutes éditions » (demande de Gaël, 01/12/2026) : seul le taux de réussite (décès / noms nommés) s'y compare, les
+// points et le nombre de noms par liste changeant d'une époque à l'autre.
+const CLES_TAUX = { tauxPoints: "Points par participation", tauxDeces: "Décès par participation", tauxReussite: "Taux de réussite (décès / noms)" };
 let tauxEpoque = "epoque2", tauxCle = "tauxPoints";
 function blocTaux() {
-  const ep = D.epoques.find(e => e.id === tauxEpoque);
-  const etats = H.filter(e => ep.annees.includes(e.annee));
+  const tout = tauxEpoque === "toutes";
+  if (tout) tauxCle = "tauxReussite";
+  const ep = tout ? null : D.epoques.find(e => e.id === tauxEpoque);
+  const etats = tout ? H : H.filter(e => ep.annees.includes(e.annee));
   const t = M.classementTaux(etats, tauxCle);
-  const max = Math.max(...t.map(c => c[tauxCle])) || 1;
+  const pc = tauxCle === "tauxReussite";
+  const max = Math.max(...t.map(c => c[tauxCle] * (pc ? 100 : 1))) || 1;
+  const cles = tout ? ["tauxReussite"] : Object.keys(CLES_TAUX);
   document.getElementById("bloc-taux").innerHTML = `
-    <h2>${titre("Le flair du charognard", "taux de réussite par époque",
-      `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
-    <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
-      ${puces("p-cle", [["tauxPoints", "Points par participation"], ["tauxDeces", "Décès par participation"]], tauxCle)}</div>
-    <p class="sous">${esc(descEpoque(ep))}</p>
+    <h2>${titre("Le flair du charognard", "taux de réussite par époque et depuis le début",
+      `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Taux de réussite : décès divisés par le nombre de noms nommés (12 ou 15 par liste) ; c'est le seul qui se compare d'une époque à l'autre, d'où « Toutes éditions ». Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
+    <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]).concat([["toutes", "Toutes éditions (depuis 2018)"]]), tauxEpoque)}
+      ${puces("p-cle", cles.map(k => [k, CLES_TAUX[k]]), tauxCle)}</div>
+    <p class="sous">${tout ? "Toutes les éditions depuis 2018, les trois époques ensemble." : esc(descEpoque(ep))}</p>
     <div class="defil"><table>
-      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${tauxCle === "tauxPoints" ? "Points" : "Décès"} par participation</th><th class="num">Participations</th></tr></thead>
-      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle], max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
+      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${pc ? "Taux de réussite (%)" : CLES_TAUX[tauxCle]}</th><th class="num">Participations</th></tr></thead>
+      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle] * (pc ? 100 : 1), max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
     </table></div>
 `;
   brancherPuces("p-epoque", v => { tauxEpoque = v; blocTaux(); });
@@ -563,7 +501,7 @@ function blocArchivesListes() {
 // ───────────── navigation ─────────────
 
 function afficher() {
-  const onglet = { "#joueur": "joueur", "#archives": "archives", "#hall": "hall", "#test": "test", "#admin": "admin" }[location.hash] || "global";
+  const onglet = { "#joueur": "joueur", "#archives": "archives", "#hall": "hall", "#admin": "admin" }[location.hash] || "global";
   document.querySelectorAll("nav.menu a").forEach(a => a.toggleAttribute("aria-current", a.dataset.onglet === onglet));
   if (onglet === "admin") {
     document.getElementById("titre").textContent = "La morgue (administration)";
@@ -576,12 +514,7 @@ function afficher() {
     document.getElementById("titre").textContent = "Hall of fame";
     document.getElementById("contenu").innerHTML = vueHall();
     blocArchivesTrophees();
-    appliquerReplis();
-  } else if (onglet === "test") {
-    // onglet d'essai (test_hall.js) : propositions de mise en page du Hall of fame, à retirer une fois le choix fait
-    document.getElementById("titre").textContent = "Test : nouvelles mises en page du Hall of fame";
-    document.getElementById("contenu").innerHTML = vueTest();
-    brancherTest();
+    brancherHall();
     appliquerReplis();
   } else if (onglet === "archives") {
     document.getElementById("titre").textContent = "Les archives";

@@ -79,6 +79,7 @@
     lignes.sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }); // ordre stable à égalité
     return {
       annee: annee, epoque: ed.epoque, enCours: !!ed.en_cours,
+      nomsParListe: ((donnees.epoques || []).find(function (e) { return e.id === ed.epoque; }) || {}).noms_par_liste || 0,
       principal: classer(lignes.map(copie), comparerPrincipal),
       annexe: classer(lignes.map(copie), comparerAnnexe),
     };
@@ -140,9 +141,10 @@
     var t = {};
     etats.forEach(function (et) {
       et.principal.forEach(function (l) {
-        var c = t[l.joueur] || (t[l.joueur] = { joueur: l.joueur, points: 0, deces: 0, participations: 0, victoires: 0, podiums: 0 });
+        var c = t[l.joueur] || (t[l.joueur] = { joueur: l.joueur, points: 0, deces: 0, noms: 0, participations: 0, victoires: 0, podiums: 0 });
         c.points += l.points;
         c.deces += l.deces;
+        c.noms += et.nomsParListe || 0;
         c.participations += 1;
         if (!et.enCours && l.rang === 1) c.victoires += 1;
         if (!et.enCours && l.rang <= 3) c.podiums += 1;
@@ -152,6 +154,7 @@
       var c = t[k];
       c.tauxPoints = c.points / c.participations;
       c.tauxDeces = c.deces / c.participations;
+      c.tauxReussite = c.noms ? c.deces / c.noms : 0; // décès divisés par le nombre de noms nommés (12 ou 15 par liste)
       return c;
     });
   }
@@ -213,7 +216,6 @@
     function compte(liste, f) { return liste.filter(function (id) { return perso[id] && f(perso[id], id); }).length; }
     var def = [
       ["gachette", -1, function (l) { var d = dates(l)[0]; return d ? { valeur: jour(d.date), detail: perso[d.id].nom + ", " + d.date } : {}; }],
-      ["quatrevingtdixplus5", 1, function (l) { var d = dates(l).pop(); return d ? { valeur: jour(d.date), detail: perso[d.id].nom + ", " + d.date } : {}; }],
       ["peril-jeune", -1, function (l, j) { return { valeur: age[j] }; }],
       ["old-timer", 1, function (l, j) { return { valeur: age[j] }; }],
       ["diplomatico", 1, function (l) { var s = {}; l.forEach(function (id) { if (perso[id] && perso[id].pays) s[perso[id].pays] = 1; }); return { valeur: Object.keys(s).length }; }],
@@ -221,11 +223,30 @@
       ["orfevre", 1, function (l) { return { valeur: compte(l, function (p, id) { return nomin[id] === 1; }) }; }],
       ["captain-obvious", 1, function (l) { return { valeur: compte(l, function (p, id) { return nomin[id] > 2; }) }; }], // plus de deux listes = 1 point
       ["we-can-do-it", 1, function (l) { return { valeur: compte(l, function (p) { return p.sexe === "F"; }) }; }],
+      // miroir de « Fou de la gâchette » : le joueur qui a ouvert son compteur le plus tard (premier décès de sa liste le
+      // plus tardif) ; un joueur sans décès n'a pas encore ouvert son compteur et ne compte pas (demande de Gaël, 01/12/2026)
+      ["vieux-diesel", 1, function (l) { var d = dates(l)[0]; return d ? { valeur: jour(d.date), detail: perso[d.id].nom + ", " + d.date } : {}; }],
     ];
     return def.map(function (d) {
       var m = meilleurs(parJoueur(d[2]), d[1]);
       return { id: d[0], gagnants: m.gagnants, classement: m.classement };
     });
+  }
+
+  // Noms différents d'une année et combien sont morts dans l'année. Noms comparés sans accents ni casse.
+  // Années passées : listes archivées (champ « mort ») ; année avec listes détaillées : identifiants et décès datés.
+  function nomsDifferents(donnees, annee, dateLimite) {
+    var ed = edition(donnees, annee), vus = {};
+    if (!ed) return { noms: 0, morts: 0 };
+    if (ed.participants.some(function (p) { return p.liste; })) {
+      var morts = decesDeLAnnee(donnees, annee, dateLimite);
+      ed.participants.forEach(function (p) { (p.liste || []).forEach(function (id) { vus[id] = !!morts[id]; }); });
+    } else {
+      var cle = function (n) { return n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
+      ed.participants.forEach(function (p) { (p.liste_archive || []).forEach(function (x) { var k = cle(x.nom); vus[k] = vus[k] || !!x.mort; }); });
+    }
+    var ks = Object.keys(vus);
+    return { noms: ks.length, morts: ks.filter(function (k) { return vus[k]; }).length };
   }
 
   // Records de toutes les éditions terminées (l'année en cours n'y entre pas tant qu'elle n'est pas finie), sauf les
@@ -273,9 +294,12 @@
     ajouter("strict-minimum", -1, lignes(function (et, l) { return l.rang === 1 ? l.points : null; }));
     // équipe : tous les joueurs d'une année ensemble
     function equipe(f) { return finies.map(function (et) { return { joueur: String(et.annee), annee: et.annee, valeur: f(et), detail: "" }; }); }
-    ajouter("dream-team", 1, equipe(function (et) { var d = et.principal.reduce(function (s, l) { return s + l.deces; }, 0); return d / (et.principal.length * nbNoms(et)); }).map(function (x) {
-      var et = finies.find(function (e) { return e.annee === x.annee; }), d = et.principal.reduce(function (s, l) { return s + l.deces; }, 0);
-      x.detail = d + " décès sur " + et.principal.length * nbNoms(et) + " noms"; return x; }));
+    // Dream team (méthode de Gaël, 01/12/2026) : personnalités mortes divisées par le nombre de noms différents nommés
+    // dans l'année (une personnalité nommée par plusieurs listes ne compte qu'une fois).
+    ajouter("dream-team", 1, finies.map(function (et) {
+      var n = nomsDifferents(donnees, et.annee);
+      return n.noms ? { joueur: String(et.annee), annee: et.annee, valeur: n.morts / n.noms, detail: n.morts + " décès sur " + n.noms + " noms différents" } : null;
+    }).filter(Boolean));
     ajouter("pas-de-quartier", 1, equipe(function (et) { return et.principal.reduce(function (s, l) { return s + l.points; }, 0); }));
 
     // dates : décès le plus rapide / le plus tardif de l'année (jour et mois), anciens relevés + année en cours
@@ -296,9 +320,11 @@
         .sort(function (a, b) { return sens * (b.valeur - a.valeur); });
       return { classement: m, gagnants: m.filter(function (z) { return z.valeur === m[0].valeur; }) };
     }
+    // Seul le record compte (demande de Gaël, 01/12/2026) : un décès de l'année en cours n'y entre que s'il égale ou bat
+    // le record ; le classement se réduit donc aux détenteurs du record.
     var dp = parDate(1), dr = parDate(-1);
-    res.push({ id: "derniere-minute", gagnants: dp.gagnants, classement: dp.classement, dates: true });
-    res.push({ id: "tombeau-ouvert", gagnants: dr.gagnants, classement: dr.classement, dates: true });
+    res.push({ id: "tombeau-ouvert", gagnants: dr.gagnants, classement: dr.gagnants, dates: true });
+    res.push({ id: "derniere-minute", gagnants: dp.gagnants, classement: dp.gagnants, dates: true });
     return res;
   }
 
@@ -307,6 +333,6 @@
     bareme: bareme, etatAnnee: etatAnnee, evolutionMensuelle: evolutionMensuelle, historique: historique,
     classementGlobal: classementGlobal, classementTaux: classementTaux, parcoursJoueur: parcoursJoueur,
     aJoueDeuxAnneesDeSuite: aJoueDeuxAnneesDeSuite, finDeMois: finDeMois,
-    decesDeLAnnee: decesDeLAnnee, nominations: nominations, edition: edition,
+    decesDeLAnnee: decesDeLAnnee, nominations: nominations, edition: edition, nomsDifferents: nomsDifferents,
   };
 });

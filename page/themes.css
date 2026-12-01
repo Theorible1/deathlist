@@ -1671,6 +1671,63 @@
 :root[data-theme="memphis"] button.primaire{box-shadow:3px 3px 0 var(--ink)}
 :root[data-theme="memphis"] button,:root[data-theme="memphis"] select{border-radius:99px}
 
+/* ══ melanie : ludique, clair, intensité 3, AA ══ */
+:root[data-theme="melanie"]{
+  color-scheme:light;
+  --page:#fff0e0;
+  --surface:#fffaf4;
+  --surface-2:#ffe2c8;
+  --ink:#4a1608;
+  --ink-2:#7a2e16;
+  --muted:#9a4a2c;
+  --grid:#ffd6b4;
+  --axis:#f2b386;
+  --border:rgba(255,98,48,.28);
+  --border-strong:rgba(255,98,48,.5);
+  --median:#c43d1a;
+  --accent:#e8420f;
+  --accent-ink:#b32e07;
+  --accent-track:#ffd0b6;
+  --good:#12a67f;
+  --good-ink:#00664a;
+  --warn:#ffb000;
+  --warn-ink:#774600;
+  --serious:#ff7a2e;
+  --crit:#e01e50;
+  --crit-ink:#a80d38;
+  --violet:#8a3dff;
+  --neg:#e01e50;
+  --neg-track:#ffd0dc;
+  --ombre:0 3px 0 #ffb98a,0 10px 26px rgba(255,98,48,.24);
+  --bouton:#d33a0a;
+  --sur-bouton:#ffffff;
+}
+/* Mélanie : la pêche. Fond abricot avec soleil en haut à droite, pluie ascendante de pêches, éclairs et feux d'artifice (elle monte, comme l'énergie),
+   titre dégradé corail et or qui défile, cartes cernées de corail avec une pêche qui rebondit, boutons pilule. Tout le mouvement s'arrête si le système demande moins d'animations. */
+:root[data-theme="melanie"] body{background:radial-gradient(circle at 92% 6%,rgba(255,214,64,.75) 0 90px,rgba(255,214,64,.28) 91px 220px,transparent 360px),radial-gradient(circle,rgba(255,255,255,.9) 0 1.5px,transparent 2.5px) 0 0/64px 64px,linear-gradient(160deg,#ffe3c4 0%,#fff0e0 35%,#ffd9d0 70%,#ffe9b8 100%);background-attachment:fixed}
+:root[data-theme="melanie"] body::before{content:"🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️\A 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨\A 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️ ⚡ 🎉 🔥 ✨ 💪 🚀 🍑 ☀️";white-space:pre;position:fixed;top:-30%;left:-20%;width:140%;height:190%;z-index:-1;pointer-events:none;overflow:hidden;font-size:36px;line-height:110px;word-spacing:48px;text-align:center;opacity:.3;transform:rotate(-8deg)}
+@media (prefers-reduced-motion:no-preference){:root[data-theme="melanie"] body::before{animation:melanie-monte 14s linear infinite}:root[data-theme="melanie"] h1{animation:melanie-defile 5s linear infinite}:root[data-theme="melanie"] .carte::after{animation:melanie-rebond 1.1s ease-in-out infinite}:root[data-theme="melanie"] .tuile-kpi .val{animation:melanie-pouls 2.2s ease-in-out infinite}}
+@keyframes melanie-monte{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-8deg) translateY(-220px)}}
+@keyframes melanie-defile{from{background-position:0 0}to{background-position:420px 0}}
+@keyframes melanie-rebond{0%,100%{transform:translateY(0) rotate(12deg)}40%{transform:translateY(-7px) rotate(-6deg)}}
+@keyframes melanie-pouls{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+:root[data-theme="melanie"] .entete{border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#ff5a1f,#ff9a1f,#ffd21f,#ff6f8f,#ff5a1f) 1}
+:root[data-theme="melanie"] .marque i{border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9a8,#ff8a5c 55%,#e8420f);box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,98,48,.65)}
+:root[data-theme="melanie"] .marque span::after{content:" 🍑⚡"}
+:root[data-theme="melanie"] h1,:root[data-theme="melanie"] h2,:root[data-theme="melanie"] h3{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-weight:800;letter-spacing:.2px}
+:root[data-theme="melanie"] h1{font-size:27px;background:linear-gradient(90deg,#d62f00,#ee6a00,#c98600,#d6246b,#d62f00) 0 0/420px 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #fff)}
+:root[data-theme="melanie"] h2::after{content:" 🔥"}
+:root[data-theme="melanie"] .carte,:root[data-theme="melanie"] .tuile-kpi{position:relative;border:2px solid #ff8a5c;border-radius:22px;box-shadow:5px 5px 0 #ffc4a0}
+:root[data-theme="melanie"] .tuile-kpi:nth-child(3n+2){box-shadow:5px 5px 0 #ffe08a}
+:root[data-theme="melanie"] .tuile-kpi:nth-child(3n+3){box-shadow:5px 5px 0 #ffb3c4}
+:root[data-theme="melanie"] .carte::after{content:"🍑";position:absolute;top:-13px;right:-8px;font-size:24px;line-height:1;pointer-events:none;transform:rotate(12deg)}
+:root[data-theme="melanie"] .tuile-kpi .val{color:#b32e07;text-shadow:0 2px 0 #ffe0cc}
+:root[data-theme="melanie"] button,:root[data-theme="melanie"] select,:root[data-theme="melanie"] input[type=search],:root[data-theme="melanie"] input[type=text],:root[data-theme="melanie"] input[type=date],:root[data-theme="melanie"] input[type=number]{border-radius:999px}
+:root[data-theme="melanie"] button.primaire{background:linear-gradient(90deg,#d33a0a,#c2185b);border-color:transparent;box-shadow:0 3px 0 #ffb98a}
+:root[data-theme="melanie"] .piste,:root[data-theme="melanie"] .piste>i{border-radius:999px}
+:root[data-theme="melanie"] .piste i:not(.neg){background:linear-gradient(90deg,#ff5a1f,#ff9a1f,#ffd21f)}
+:root[data-theme="melanie"] .badge,:root[data-theme="melanie"] .pastille{border-radius:999px}
+
 /* ══ death-metal : ludique, sombre, intensité 3, AA ══ */
 :root[data-theme="death-metal"]{
   color-scheme:dark;

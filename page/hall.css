@@ -1,0 +1,51 @@
+/* Onglet « Hall of fame », mise en page « Vitrine » (choix de Gaël, 01/12/2026). Avec hall.js. */
+
+/* pastilles de couleur des rangs */
+.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px;flex:none}
+.pt.m1{background:radial-gradient(circle at 35% 30%,#f6d98a,#b9892f)}
+.pt.m2{background:radial-gradient(circle at 35% 30%,#f4f6fa,#8d949e)}
+.pt.m3{background:radial-gradient(circle at 35% 30%,#e8a874,#8a5226)}
+.pt.m4{background:radial-gradient(circle at 35% 30%,#a88bd0,#5b3f86)}
+small.autres{color:var(--ink-2);font-weight:400;font-size:.85em;white-space:nowrap;margin-left:2px}
+.glose-tr{color:var(--ink-2);font-size:12px;font-style:italic}
+.explic{color:var(--ink-2);font-size:13px;margin:6px 0 0}
+
+/* trophée des trophées en vedette (désactivé pour l'instant : TROPHEE_DES_TROPHEES_ACTIF dans hall.js) */
+.vitr .vedette{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:18px 22px;margin-bottom:16px;
+  border:1px solid color-mix(in srgb,#d4a843 45%,var(--border));border-radius:var(--rayon);
+  background:radial-gradient(ellipse at 10% 50%,color-mix(in srgb,#d4a843 16%,transparent),transparent 60%),var(--surface-2)}
+.vitr .coupe-v .coupe{width:110px;height:110px}
+.vitr .gagnant-v{font-size:28px;font-weight:800;line-height:1.15;margin:4px 0 2px}
+.vitr .armoires{display:flex;flex-direction:column;gap:10px}
+.vitr .armoire b{font-size:12px;color:var(--ink-2);font-weight:600}
+.vitr .mini-med{display:flex;gap:2px;margin-top:2px}
+.vitr .mini-med .medaille{width:42px}
+
+/* tuiles */
+.vitr .nom-tr{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);font-weight:650}
+.vitr .nom-tr small{text-transform:none;letter-spacing:0;font-style:italic;font-weight:400}
+.vitr .valeur{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.vitr .suivants{margin-top:8px;font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.vitr .suivants .sep{margin:0 8px;opacity:.5}
+.vitr .grp{white-space:nowrap}
+.vitr .vitrine{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.vitr .tuile-tr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 10px 12px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rayon);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+.vitr .tuile-tr:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface-2)}
+.vitr .tuile-tr .ic .medaille,.vitr .tuile-tr .ic .coupe{width:78px;height:auto}
+.vitr .tuile-tr .ic .coupe{height:78px}
+.vitr .tuile-tr .nom-tr{margin-top:4px}
+.vitr .tuile-tr .glose-tr{font-size:11px;line-height:1.3;min-height:2.6em}
+.vitr .tuile-tr .gagnant{font-size:17px;font-weight:750;margin-top:6px;line-height:1.2}
+.vitr .tuile-tr .gagnant.libre{font-size:13px;font-style:italic;font-weight:500;color:var(--ink-2)}
+.vitr .tuile-tr .suivants{justify-content:center;border-top:1px solid var(--grid);padding-top:7px;margin-top:auto;width:100%;font-size:11.5px}
+.vitr .tuile-tr .valeur{font-size:12px}
+
+/* fenêtre du classement complet */
+.fen{border:1px solid var(--border-strong);border-radius:var(--rayon);background:var(--surface);color:var(--ink);padding:0;width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.fen::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+.fen .carte{border:0;box-shadow:none;padding:18px 20px 8px}
+.fen .explic{padding:0 20px 18px}
+.fen .fermer{position:absolute;right:10px;top:8px;border:0;background:transparent;font-size:22px;line-height:1;padding:4px 8px;color:var(--ink-2);z-index:3}
+
+@media (max-width:640px){.vitr .vedette{grid-template-columns:auto 1fr}.vitr .armoires{grid-column:1/-1}.vitr .gagnant-v{font-size:22px}.vitr .vitrine{grid-template-columns:repeat(2,1fr)}.vitr .coupe-v .coupe{width:80px;height:80px}}

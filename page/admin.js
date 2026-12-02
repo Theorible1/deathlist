@@ -1,10 +1,16 @@
 /* Onglet « Administration » : joueurs, listes de l'année et décès, saisis dans un brouillon gardé dans le navigateur.
    Les calculs sont dans moteur.js ; l'affichage commun (esc, nb, pts, dateFr, puces, installer...) dans app.js.
-   Publication sur GitHub : pas encore branchée (jeton à venir). Rien n'est envoyé nulle part. */
+   Publication (02/12/2026) : « Publier » écrit donnees/deathlist.json dans le dépôt du site par l'API GitHub, avec le jeton
+   collé une fois dans ce navigateur ; « Annuler la dernière publication » remet la version d'avant. Les messages de commit
+   commencent par « Morgue : » (outils/preparer_site.py s'en sert pour ne jamais écraser une publication de Gaël). */
 "use strict";
 
 const CLE_BROUILLON = "deathlist.brouillon";
 const CLE_APERCU = "deathlist.apercu";
+const CLE_JETON = "deathlist.jeton";
+const CLE_PUBLI = "deathlist.publication";   // dernière publication faite depuis ce navigateur (pour l'annuler)
+const API_DEPOT = "https://api.github.com/repos/Theorible1/deathlist";
+const BRANCHE = "main", CHEMIN_DONNEES = "donnees/deathlist.json", PREFIXE_MORGUE = "Morgue : ";
 // Contraintes de liste par époque (cahier des charges) : affichées comme alertes, jamais bloquantes.
 const REGLES_LISTE = {
   test2018: { noms: 12 },
@@ -17,6 +23,7 @@ let anneeAdmin = null;   // année travaillée
 let joueurEdite = null;  // joueur dont la liste est ouverte
 let texteEdite = "";     // texte de la liste en cours de saisie
 let apercuMemoire = false;
+let travailEnCours = "";  // texte affiché pendant une publication ou une annulation (boutons bloqués)
 
 // Identifiant d'une personnalité : même calcul que slug() de outils/construire_donnees.py (sans les corrections d'orthographe).
 const slugJs = nom => nom.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/-/g, " ")
@@ -155,9 +162,13 @@ function vueAdmin() {
   const nbModifs = b.journal.length;
   const derniere = d.editions.filter(e => e.participants.length && e.annee <= prochaineAnnee(d)).pop() || ed;
   const prochaine = prochaineAnnee(d);
+  const jeton = !!lireJeton(), publi = dernierePubli();
+  const publiPasVisible = publi && publi.empreinte !== empreinte(PUBLIE) && Date.now() - new Date(publi.date) < 15 * 60000;
 
   return `
-  <section class="bandeau info"><b>Mode essai.</b> Tout ce que tu saisis ici reste dans ce navigateur : rien n'est envoyé, la page des joueurs ne change pas. La publication sera branchée plus tard.</section>
+  <section class="bandeau info">Tout ce que tu saisis ici reste dans un brouillon, dans ce navigateur : la page des joueurs ne change qu'au clic sur « Publier ».${jeton ? "" : " <b>Pas encore de clé :</b> tu peux tout préparer, mais pas publier (bloc « Les cendres encore chaudes »)."}</section>
+  ${travailEnCours ? `<section class="bandeau att"><b>${esc(travailEnCours)}</b> Ne ferme pas la page.</section>` : ""}
+  ${publiPasVisible && !travailEnCours ? `<section class="bandeau att">Ta publication de ${heureFr(publi.date)} n'est pas encore visible ici. Attends 1 à 2 minutes et recharge la page avant de faire d'autres modifications.</section>` : ""}
   <div id="a-message"></div>
 
   <section class="carte aide" data-sec="a-aide">
@@ -181,7 +192,9 @@ function vueAdmin() {
     <ol>
       <li>Tout ce que tu fais est gardé dans un brouillon, dans ce navigateur, sur cet ordinateur (même si tu fermes la page). La liste de tes modifications est dans « Les cendres encore chaudes ».</li>
       <li>Coche « Voir les onglets de suivi avec mes modifications » pour regarder le Suivi mortuaire et les fiches comme les joueurs les verront.</li>
-      <li>« Publier » (bientôt) : envoie le brouillon en ligne ; les joueurs voient la mise à jour au bout de 1 à 2 minutes. Un bouton permettra d'annuler la dernière publication.</li>
+      <li>La première fois sur un ordinateur : colle la clé (le jeton donné par Quentin) dans « Les cendres encore chaudes », puis « Garder la clé ». Elle reste dans ce navigateur.</li>
+      <li>« Publier » : envoie le brouillon en ligne ; les joueurs voient la mise à jour au bout de 1 à 2 minutes. Recharge la page après ce délai avant de continuer.</li>
+      <li>Erreur publiée : « Annuler la dernière publication » remet la version d'avant en ligne, et tes modifications reviennent dans le brouillon pour que tu les corriges.</li>
       <li>« Abandonner mes modifications » : efface le brouillon et revient à la version en ligne.</li>
     </ol>
     <h3>Rappels</h3>
@@ -204,15 +217,22 @@ function vueAdmin() {
   </section>
 
   <section class="carte" data-sec="a-etat">
-    <h2>${titre("Les cendres encore chaudes", nbModifs ? `brouillon : ${nbModifs} modification${nbModifs > 1 ? "s" : ""} non publiée${nbModifs > 1 ? "s" : ""}` : "brouillon", "Tes modifications sont gardées dans ce navigateur, sur cet ordinateur, même si tu fermes la page. Publier (bientôt) : met la page à jour pour tout le monde au bout de 1 à 2 minutes, avec un bouton pour annuler la dernière publication. Sauvegarde technique : le fichier de données de la page (pas un tableur), utile seulement en cas de souci.")}</h2>
+    <h2>${titre("Les cendres encore chaudes", nbModifs ? `brouillon : ${nbModifs} modification${nbModifs > 1 ? "s" : ""} non publiée${nbModifs > 1 ? "s" : ""}` : "brouillon", "Tes modifications sont gardées dans ce navigateur, sur cet ordinateur, même si tu fermes la page. Publier : met la page à jour pour tout le monde au bout de 1 à 2 minutes. Annuler la dernière publication : remet en ligne la version d'avant. Sauvegarde technique : le fichier de données de la page (pas un tableur), utile seulement en cas de souci.")}</h2>
     ${nbModifs ? `<ol class="journal">${b.journal.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p>Aucune modification : le brouillon est identique à la version publiée.</p>`}
     ${baseChangee ? `<div class="bandeau att">La version publiée a changé depuis le début de ce brouillon. Publier ce brouillon écraserait ces changements.</div>` : ""}
     <label class="case"><input type="checkbox" data-act="apercu"${apercuActif() ? " checked" : ""}${nbModifs ? "" : " disabled"}> Voir les onglets de suivi avec mes modifications (aperçu)</label>
     <div class="barre boutons">
-      <button type="button" class="principal" disabled title="Pas encore branché : il faut d'abord installer le jeton">Publier</button>
-      <button type="button" data-act="abandonner"${nbModifs ? "" : " disabled"}>Abandonner mes modifications</button>
+      <button type="button" class="principal" data-act="publier"${nbModifs && jeton && !travailEnCours ? "" : " disabled"} title="${jeton ? "Envoyer le brouillon en ligne" : "Colle d'abord la clé, juste en dessous"}">Publier</button>
+      <button type="button" data-act="abandonner"${nbModifs && !travailEnCours ? "" : " disabled"}>Abandonner mes modifications</button>
       <button type="button" class="petit" data-act="telecharger" title="Fichier technique lu par la page, pas un tableur">Sauvegarde technique (.json)</button>
     </div>
+    ${publi ? `<p class="sous">Dernière publication depuis ce navigateur : ${jourFr(publi.date)} à ${heureFr(publi.date)} (${publi.journal.length} modification${publi.journal.length > 1 ? "s" : ""}).
+      <button type="button" class="petit" data-act="annuler-publication"${jeton && !nbModifs && !travailEnCours ? "" : " disabled"} title="${nbModifs ? "Publie ou abandonne d'abord le brouillon en cours" : "Remettre en ligne la version d'avant"}">Annuler la dernière publication</button></p>` : ""}
+    ${jeton ? `<p class="sous">🗝️ Clé en place dans ce navigateur. <button type="button" class="petit" data-act="oublier-jeton">Retirer la clé de ce navigateur</button></p>`
+      : `<form data-form="jeton" class="formulaire" autocomplete="off">
+      <label class="large">🗝️ La clé du caveau (jeton donné par Quentin, à coller une seule fois) <input type="password" name="jeton" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
+      <button type="submit">Garder la clé</button>
+    </form>`}
   </section>
 
   <section class="carte" data-sec="a-annee">
@@ -300,13 +320,13 @@ function blocListesAdmin(d, ed) {
   </section>`;
 }
 
-function rendreAdmin(message) {
+function rendreAdmin(message, genre) {
   if (location.hash !== "#admin") return;
   const y = window.scrollY;
   document.getElementById("contenu").innerHTML = vueAdmin();
   appliquerReplis();
   brancherPuces("p-annee-admin", v => { anneeAdmin = Number(v); joueurEdite = null; rendreAdmin(); });
-  if (message) document.getElementById("a-message").innerHTML = `<section class="bandeau att">${esc(message)}</section>`;
+  if (message) document.getElementById("a-message").innerHTML = `<section class="bandeau ${genre === "ok" ? "info" : "att"}">${esc(message)}</section>`;
   window.scrollTo(0, y);
 }
 
@@ -400,7 +420,128 @@ const ACTIONS = {
     try { localStorage.removeItem(CLE_BROUILLON); } catch (e) { /* rien */ }
     B = null; joueurEdite = null; regler(false); installer(PUBLIE); rendreAdmin();
   },
+  publier() { publier(); },
+  "annuler-publication"() { annulerPublication(); },
+  "oublier-jeton"() {
+    if (!confirm("Retirer la clé de ce navigateur ? Il faudra la recoller pour publier.")) return;
+    try { localStorage.removeItem(CLE_JETON); } catch (e) { /* rien */ }
+    rendreAdmin("Clé retirée de ce navigateur.", "ok");
+  },
 };
+
+// ───────────── publication sur GitHub ─────────────
+
+function lireJeton() { try { return localStorage.getItem(CLE_JETON) || ""; } catch (e) { return ""; } }
+function dernierePubli() { try { const p = JSON.parse(localStorage.getItem(CLE_PUBLI)); return p && p.commit ? p : null; } catch (e) { return null; } }
+function jourFr(iso) { const d = new Date(iso); return dateFr([d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-")); }
+function heureFr(iso) { const d = new Date(iso); return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); }
+
+// Base64 d'un texte UTF-8 (accents, émojis) et inverse : btoa/atob seuls ne savent faire que du latin-1.
+function versBase64(texte) {
+  const o = new TextEncoder().encode(texte); let s = "";
+  for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode.apply(null, o.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function depuisBase64(b64) {
+  const s = atob(b64.replace(/\s/g, "")), o = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+  return new TextDecoder().decode(o);
+}
+
+const ERREURS_GITHUB = {
+  401: "la clé est refusée (fausse, expirée ou supprimée). Demande une nouvelle clé à Quentin",
+  403: "la clé n'a pas le droit d'écrire dans le site (droit « Contents » en écriture manquant). Préviens Quentin",
+  404: "le site est introuvable avec cette clé (clé faite pour un autre dépôt ?). Préviens Quentin",
+  409: "quelqu'un a publié au même moment. Recharge la page et recommence",
+  422: "GitHub refuse l'envoi (le fichier a changé entre-temps ?). Recharge la page et recommence",
+};
+async function appelGithub(chemin, options) {
+  let r;
+  try {
+    r = await fetch(API_DEPOT + chemin, Object.assign({ cache: "no-store" }, options, { headers: {
+      Accept: "application/vnd.github+json", Authorization: "Bearer " + lireJeton(), "X-GitHub-Api-Version": "2022-11-28" } }));
+  } catch (e) { throw new Error("pas de réponse de GitHub (connexion internet coupée ?)"); }
+  if (!r.ok) throw new Error(ERREURS_GITHUB[r.status] || `erreur GitHub ${r.status}`);
+  return r.json();
+}
+// Fichier de données tel qu'il est dans le dépôt (ref : branche ou commit) : { sha du fichier, texte }.
+async function lireEnLigne(ref) {
+  const f = await appelGithub(`/contents/${CHEMIN_DONNEES}?ref=${encodeURIComponent(ref)}`);
+  return { sha: f.sha, texte: depuisBase64(f.content) };
+}
+async function ecrireEnLigne(texte, sha, message) {
+  return appelGithub(`/contents/${CHEMIN_DONNEES}`, { method: "PUT",
+    body: JSON.stringify({ message: PREFIXE_MORGUE + message, content: versBase64(texte), sha, branch: BRANCHE }) });
+}
+function avertissementLocal() {
+  return location.hostname.endsWith("github.io") ? "" : "\n\nAttention : cette page est une copie locale, mais la publication écrit quand même dans le site en ligne.";
+}
+function occuper(texte) { travailEnCours = texte; rendreAdmin(); }
+
+async function publier() {
+  const b = brouillon(), n = b.journal.length;
+  if (!n || travailEnCours) return;
+  if (!lireJeton()) { alert("Colle d'abord la clé (bloc « Les cendres encore chaudes »)."); return; }
+  if (!confirm(`Publier ${n} modification${n > 1 ? "s" : ""} ? Les joueurs verront la mise à jour dans 1 à 2 minutes.` + avertissementLocal())) return;
+  occuper("Publication en cours...");
+  try {
+    const actuel = await lireEnLigne(BRANCHE);
+    if (empreinte(JSON.parse(actuel.texte)) !== b.base && !confirm("La version en ligne a changé depuis le début de ton brouillon (publication faite ailleurs, ou mise à jour du site par Quentin). Publier quand même effacerait ces changements.\n\nAu moindre doute : Annuler, puis préviens Quentin.")) {
+      travailEnCours = ""; rendreAdmin(); return;
+    }
+    const d = cloner(b.donnees);
+    normaliser(d);
+    const texte = JSON.stringify(d, null, 1) + "\n";
+    const resume = n === 1 ? b.journal[0] : `${n} modifications, dont ${b.journal[n - 1]}`;
+    const rep = await ecrireEnLigne(texte, actuel.sha, resume);
+    try {
+      localStorage.setItem(CLE_PUBLI, JSON.stringify({ commit: rep.commit.sha, avant: rep.commit.parents[0].sha,
+        date: new Date().toISOString(), journal: b.journal, empreinte: empreinte(d) }));
+      localStorage.removeItem(CLE_BROUILLON);
+    } catch (e) { /* mémoire refusée : l'annulation ne sera pas proposée */ }
+    PUBLIE = d; B = null; joueurEdite = null; regler(false); travailEnCours = "";
+    installer(PUBLIE);
+    rendreAdmin(`Publié ! Les joueurs verront la mise à jour dans 1 à 2 minutes. Recharge la page après ce délai avant de faire d'autres modifications.`, "ok");
+  } catch (e) {
+    travailEnCours = "";
+    rendreAdmin(`Publication ratée : ${e.message}. Ton brouillon est intact, rien n'a changé en ligne.`);
+  }
+}
+
+// Remet en ligne la version d'avant la dernière publication faite depuis ce navigateur, si personne n'a publié depuis.
+// Les modifications annulées reviennent dans le brouillon, pour être corrigées puis republiées.
+async function annulerPublication() {
+  const p = dernierePubli();
+  if (!p || travailEnCours) return;
+  if (brouillon().journal.length) { alert("Publie ou abandonne d'abord les modifications en cours."); return; }
+  if (!confirm(`Annuler la publication de ${heureFr(p.date)} ? La version d'avant revient en ligne (visible dans 1 à 2 minutes), et ses ${p.journal.length} modification(s) reviennent dans ton brouillon pour que tu les corriges.` + avertissementLocal())) return;
+  occuper("Annulation en cours...");
+  try {
+    const derniers = await appelGithub(`/commits?path=${CHEMIN_DONNEES}&sha=${BRANCHE}&per_page=1`);
+    if (!derniers.length || derniers[0].sha !== p.commit) throw new Error("quelqu'un a publié après toi, on ne peut plus annuler d'ici. Préviens Quentin");
+    const actuel = await lireEnLigne(BRANCHE), avant = await lireEnLigne(p.avant);
+    await ecrireEnLigne(avant.texte, actuel.sha, `annulation de la publication du ${jourFr(p.date)} à ${heureFr(p.date)}`);
+    const anciennes = JSON.parse(avant.texte), publiees = JSON.parse(actuel.texte);
+    const b = { donnees: publiees, journal: p.journal, base: empreinte(anciennes) };
+    try {
+      localStorage.removeItem(CLE_PUBLI);
+      localStorage.setItem(CLE_BROUILLON, JSON.stringify(b));
+    } catch (e) { /* mémoire refusée */ }
+    PUBLIE = anciennes; B = b; joueurEdite = null; regler(false); travailEnCours = "";
+    installer(PUBLIE);
+    rendreAdmin("Publication annulée : la version d'avant revient en ligne dans 1 à 2 minutes. Tes modifications sont de nouveau dans le brouillon : corrige, puis publie.", "ok");
+  } catch (e) {
+    travailEnCours = "";
+    rendreAdmin(`Annulation ratée : ${e.message}. Rien n'a changé en ligne.`);
+  }
+}
+
+function garderJeton(f) {
+  const j = f.jeton.value.trim();
+  if (!/^(github_pat_|ghp_)\w+$/.test(j)) { alert("Ça ne ressemble pas à une clé GitHub (elle commence par github_pat_). Recopie-la en entier, sans espace."); return; }
+  try { localStorage.setItem(CLE_JETON, j); } catch (e) { alert("Ce navigateur refuse de garder la clé."); return; }
+  rendreAdmin("Clé gardée dans ce navigateur. Tu peux publier.", "ok");
+}
 
 function telechargerBlob(blob, nom) {
   const url = URL.createObjectURL(blob), lien = document.createElement("a");
@@ -523,6 +664,7 @@ document.addEventListener("submit", ev => {
   ev.preventDefault();
   if (f.dataset.form === "deces") ajouterDeces(f);
   if (f.dataset.form === "joueur") ajouterJoueur(f);
+  if (f.dataset.form === "jeton") garderJeton(f);
 });
 document.addEventListener("input", ev => {
   if (ev.target.id === "a-texte-liste") {

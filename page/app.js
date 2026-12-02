@@ -258,10 +258,11 @@ const TROPHEES = {
   "old-timer": ["Old timer", "liste la plus âgée", "La liste avec la moyenne d'âge la plus élevée (âge au 1er janvier).", v => nb(v) + " ans de moyenne"],
   diplomatico: ["Diplomatico", "le plus de nationalités", "La liste avec le plus de nationalités différentes représentées.", v => v + " nationalités"],
   france: ["La France, et pas n'importe laquelle", "le plus de Français", "La liste avec le plus de personnalités françaises.", v => v + " Français"],
-  orfevre: ["Chercheur d'or", "","La liste avec le plus de personnalités nommées par elle seule (2 points chacune).", v => v + " nominés solitaires"],
+  orfevre: ["Chercheur d'or", "le plus de nominés solitaires", "La liste avec le plus de personnalités nommées par elle seule (2 points chacune).", v => v + " nominés solitaires"],
   "captain-obvious": ["Captain obvious", "le plus de nominés multiples", "La liste avec le plus de personnalités nommées dans plus de deux listes (1 point chacune).", v => v + " nominés multiples"],
   "we-can-do-it": ["We can do it !", "le plus de femmes", "La liste avec le plus de femmes nommées.", v => v + (v > 1 ? " femmes" : " femme")],
   "vieux-diesel": ["Vieux diesel", "dernier à ouvrir son compteur", "Le miroir de « Fou de la gâchette » : le joueur qui a ouvert son compteur le plus tard dans l'année (son premier décès est le plus tardif). Un joueur qui n'a encore rien marqué n'entre pas en compte.", null],
+  quatrevingtdixplus5: ["90+5", "dernier à engranger des points", "Le joueur qui a marqué des points le plus récemment : il change à chaque nouveau décès.", null],
   // désactivé (hall.js, TROPHEE_DES_TROPHEES_ACTIF), gardé pour plus tard
   "trophee-des-trophees": ["Le trophée des trophées", "le plus de trophées remportés", "Le joueur qui détient le plus de trophées de l'année : une première place compte pour un trophée, ex aequo compris.", v => v + (v > 1 ? " trophées" : " trophée")],
 };
@@ -281,7 +282,7 @@ const RECORDS = {
 };
 
 // Identifiants dont l'icône existe dans page\images\ (à compléter quand Quentin livre les dessins).
-const ICONES_HALL = new Set(["gachette", "vieux-diesel","peril-jeune", "old-timer", "diplomatico", "france", "orfevre", "captain-obvious", "we-can-do-it",
+const ICONES_HALL = new Set(["gachette", "vieux-diesel", "quatrevingtdixplus5", "peril-jeune", "old-timer", "diplomatico", "france", "orfevre", "captain-obvious", "we-can-do-it",
   "serial-faucheur", "maitre-de-la-mort", "one-shot", "hitman", "poulidor", "oeil-du-tigre", "derniere-minute", "tombeau-ouvert", "youth-the-force", "strict-minimum", "dream-team", "pas-de-quartier"]);
 
 // Médaille d'un rang (or, argent, bronze, violet : mêmes couleurs que le podium de Suivi mortuaire) : cadre rond, fond
@@ -377,28 +378,22 @@ function blocGlobal() {
 `;
 }
 
-// « Toutes éditions » (demande de Gaël, 01/12/2026) : seul le taux de réussite (décès / noms nommés) s'y compare, les
-// points et le nombre de noms par liste changeant d'une époque à l'autre.
-const CLES_TAUX = { tauxPoints: "Points par participation", tauxDeces: "Décès par participation", tauxReussite: "Taux de réussite (décès / noms)" };
+// « Toutes éditions » (essai du 01/12/2026) retiré à la demande de Gaël le 02/12/2026 : rubrique par époque seule.
 let tauxEpoque = "epoque2", tauxCle = "tauxPoints";
 function blocTaux() {
-  const tout = tauxEpoque === "toutes";
-  if (tout) tauxCle = "tauxReussite";
-  const ep = tout ? null : D.epoques.find(e => e.id === tauxEpoque);
-  const etats = tout ? H : H.filter(e => ep.annees.includes(e.annee));
+  const ep = D.epoques.find(e => e.id === tauxEpoque);
+  const etats = H.filter(e => ep.annees.includes(e.annee));
   const t = M.classementTaux(etats, tauxCle);
-  const pc = tauxCle === "tauxReussite";
-  const max = Math.max(...t.map(c => c[tauxCle] * (pc ? 100 : 1))) || 1;
-  const cles = tout ? ["tauxReussite"] : Object.keys(CLES_TAUX);
+  const max = Math.max(...t.map(c => c[tauxCle])) || 1;
   document.getElementById("bloc-taux").innerHTML = `
-    <h2>${titre("Le flair du charognard", "taux de réussite par époque et depuis le début",
-      `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Taux de réussite : décès divisés par le nombre de noms nommés (12 ou 15 par liste) ; c'est le seul qui se compare d'une époque à l'autre, d'où « Toutes éditions ». Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
-    <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]).concat([["toutes", "Toutes éditions (depuis 2018)"]]), tauxEpoque)}
-      ${puces("p-cle", cles.map(k => [k, CLES_TAUX[k]]), tauxCle)}</div>
-    <p class="sous">${tout ? "Toutes les éditions depuis 2018, les trois époques ensemble." : esc(descEpoque(ep))}</p>
+    <h2>${titre("Le flair du charognard", "taux de réussite par époque",
+      `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
+    <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
+      ${puces("p-cle", [["tauxPoints", "Points par participation"], ["tauxDeces", "Décès par participation"]], tauxCle)}</div>
+    <p class="sous">${esc(descEpoque(ep))}</p>
     <div class="defil"><table>
-      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${pc ? "Taux de réussite (%)" : CLES_TAUX[tauxCle]}</th><th class="num">Participations</th></tr></thead>
-      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle] * (pc ? 100 : 1), max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
+      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${tauxCle === "tauxPoints" ? "Points" : "Décès"} par participation</th><th class="num">Participations</th></tr></thead>
+      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle], max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
     </table></div>
 `;
   brancherPuces("p-epoque", v => { tauxEpoque = v; blocTaux(); });

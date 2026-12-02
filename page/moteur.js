@@ -226,6 +226,8 @@
       // miroir de « Fou de la gâchette » : le joueur qui a ouvert son compteur le plus tard (premier décès de sa liste le
       // plus tardif) ; un joueur sans décès n'a pas encore ouvert son compteur et ne compte pas (demande de Gaël, 01/12/2026)
       ["vieux-diesel", 1, function (l) { var d = dates(l)[0]; return d ? { valeur: jour(d.date), detail: perso[d.id].nom + ", " + d.date } : {}; }],
+      // 90+5 : le dernier à avoir marqué (décès le plus récent de sa liste) ; remis en fin de liste (demande de Gaël, 02/12/2026)
+      ["quatrevingtdixplus5", 1, function (l) { var d = dates(l).pop(); return d ? { valeur: jour(d.date), detail: perso[d.id].nom + ", " + d.date } : {}; }],
     ];
     return def.map(function (d) {
       var m = meilleurs(parJoueur(d[2]), d[1]);

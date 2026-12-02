@@ -41,10 +41,8 @@
  "joueurs": [
   "Alexis",
   "Capucine",
-  "Charlène",
   "Charles",
-  "Émeline",
-  "Étienne",
+  "Charlène",
   "Eva",
   "Fabien",
   "Flore",
@@ -63,9 +61,10 @@
   "Sezni",
   "Simon",
   "Sophie",
-  "Testeur",
   "Thibaut",
-  "Thomas"
+  "Thomas",
+  "Émeline",
+  "Étienne"
  ],
  "deces": [
   {
@@ -7081,14 +7080,6 @@
       "eric-dane",
       "james-van-der-beek"
      ]
-    },
-    {
-     "joueurs": [
-      "Testeur"
-     ],
-     "points": 0,
-     "deces": 0,
-     "liste": []
     }
    ],
    "en_cours": true,
@@ -7926,6 +7917,5 @@
   "2024, Jean-Baptiste : 4 décès, déduit de sa liste (absent du PDF et du message de Gaël)",
   "Herbert Blomstedt (4/11/2026) : date ajoutée après la validation de Gaël",
   "Nigel Starmer-Smith (26/11/2026) : décès signalé par Gaël le 01/12/2026, date lue sur Wikipédia"
- ],
- "derniere_modification": "2026-12-02"
+ ]
 }

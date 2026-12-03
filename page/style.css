@@ -300,6 +300,7 @@ button.plus{margin-top:8px}
 .etape .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--bouton,var(--accent));color:var(--sur-bouton,#fff)}
 .etape p{margin:0;font-size:13px}
 section[data-sec="a-reglages"] h3{margin:14px 0 4px;font-size:14px}
+.citation{margin:4px 0 14px;padding:8px 14px;border-left:3px solid var(--accent);font-style:italic;font-size:15px;color:var(--ink-2)}
 @media (max-width:760px){
   .barre-brouillon{position:static}
   .barre-brouillon .pousse{display:none}

@@ -27,6 +27,7 @@ let travailEnCours = "";  // texte affiché pendant une publication ou une annul
 let journalOuvert = false;      // liste des modifications dépliée dans la barre du brouillon
 let tousDeces = false;          // tous les décès de l'année affichés (sinon les 5 derniers)
 let ajoutJoueurOuvert = false;  // formulaire « Ajouter un joueur » ouvert
+let verifJeton = false;         // clé collée en cours de vérification auprès de GitHub
 
 // Identifiant d'une personnalité : même calcul que slug() de outils/construire_donnees.py (sans les corrections d'orthographe).
 const slugJs = nom => nom.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/-/g, " ")
@@ -159,6 +160,10 @@ function contenuTableur(d, a) {
 // Publier), puis les tâches de la plus fréquente à la plus rare : déclarer un décès, décès déclarés, joueurs et listes,
 // préparer l'année suivante, réglages et secours (replié), mode d'emploi (replié).
 function vueAdmin() {
+  // Sans clé (demande de Quentin, 03/12/2026) : seulement le classeur de toute la base, ouvert à tous, et de quoi coller la clé.
+  // La clé est vérifiée auprès de GitHub avant d'être gardée (garderJeton) : une clé gardée ouvre la morgue.
+  // Ce n'est pas une protection (le code de la page est public) : seule la clé permet de publier.
+  if (!lireJeton()) return vuePublique();
   const b = brouillon(), d = b.donnees;
   const annees = d.editions.filter(avecListes).map(e => e.annee);
   if (!annees.includes(anneeAdmin)) anneeAdmin = annees.includes(ANNEE) ? ANNEE : annees[annees.length - 1];
@@ -186,15 +191,43 @@ function vueAdmin() {
   ${travailEnCours ? `<section class="bandeau att"><b>${esc(travailEnCours)}</b> Ne ferme pas la page.</section>` : ""}
   ${publiPasVisible && !travailEnCours ? `<section class="bandeau att">Ta publication de ${heureFr(publi.date)} n'est pas encore visible ici. Attends 1 à 2 minutes et recharge la page avant de faire d'autres modifications.</section>` : ""}
   ${baseChangee ? `<section class="bandeau att">La version publiée a changé depuis le début de ce brouillon. Publier ce brouillon écraserait ces changements : au moindre doute, préviens Quentin.</section>` : ""}
-  ${jeton ? "" : `<section class="bandeau info"><b>Pas encore de clé :</b> tu peux tout préparer, mais pas publier. La clé se colle une seule fois, dans « Réglages et secours », en bas de la page.
-    <button type="button" class="petit" data-act="aller-cle">Coller la clé</button></section>`}
   <div id="a-message"></div>
 
   ${blocDecesAdmin(d, ed)}
   ${blocListesAdmin(d, ed)}
   ${blocAnneeAdmin(d)}
+  ${blocBaseAdmin()}
   ${blocReglagesAdmin(jeton, publi, nbModifs)}
   ${blocAideAdmin(prochaineAnnee(d))}`;
+}
+
+// Morgue sans clé : le classeur de toute la base (tout le monde), puis la clé (l'administrateur).
+function vuePublique() {
+  return `<div id="a-message"></div>
+  ${blocBaseAdmin()}
+  <section class="carte" data-sec="a-cle">
+    <h2 class="fonction">La clé du caveau <span class="jeu">réservé à l'administrateur</span></h2>
+    <blockquote class="citation">« Un grand pouvoir implique de grandes responsabilités. »</blockquote>
+    ${formulaireJeton()}
+    <p class="sous">La clé est donnée par Quentin. Une fois collée, elle reste dans ce navigateur et ouvre la morgue.</p>
+  </section>`;
+}
+
+function formulaireJeton() {
+  return verifJeton ? `<p class="sous"><b>Vérification de la clé auprès de GitHub...</b></p>`
+    : `<form data-form="jeton" class="formulaire" autocomplete="off">
+      <label class="large">Clé GitHub (jeton), à coller une seule fois <input type="password" id="a-jeton" name="jeton" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
+      <button type="submit" class="principal">Garder la clé</button>
+    </form>`;
+}
+
+function blocBaseAdmin() {
+  return `<section class="carte" data-sec="a-base">
+    <h2 class="fonction">📦 Toute la base en Excel <span class="jeu">pour tout le monde</span></h2>
+    <p>Un seul fichier avec tout ce que le site sait : les listes de chaque joueur depuis 2018, les décès, les classements, les trophées et les records. L'année en cours d'abord, puis les archives. L'onglet « Lisez-moi » explique chaque onglet et chaque colonne.</p>
+    <p><button type="button" class="principal" data-act="base-excel">Télécharger toute la base (.xlsx)</button></p>
+    <p class="sous">Fabriqué à partir de la version publiée du site, au moment du clic.</p>
+  </section>`;
 }
 
 function blocDecesAdmin(d, ed) {
@@ -308,11 +341,7 @@ function blocReglagesAdmin(jeton, publi, nbModifs) {
   return `<section class="carte" data-sec="a-reglages">
     <h2 class="fonction">Réglages et secours <span class="jeu">clé, annulation, sauvegarde</span></h2>
     <h3>🗝️ La clé du caveau</h3>
-    ${jeton ? `<p class="sous">Clé en place dans ce navigateur : tu peux publier. <button type="button" class="discret danger" data-act="oublier-jeton">retirer la clé de ce navigateur</button></p>`
-      : `<form data-form="jeton" class="formulaire" autocomplete="off">
-      <label class="large">Clé donnée par Quentin (jeton GitHub), à coller une seule fois <input type="password" id="a-jeton" name="jeton" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
-      <button type="submit" class="principal">Garder la clé</button>
-    </form>`}
+    <p class="sous">Clé en place dans ce navigateur : tu peux publier. <button type="button" class="discret danger" data-act="oublier-jeton">retirer la clé de ce navigateur</button> (la morgue se referme)</p>
     <h3>↩️ Annuler la dernière publication</h3>
     ${publi ? `<p class="sous">Dernière publication depuis ce navigateur : ${jourFr(publi.date)} à ${heureFr(publi.date)} (${publi.journal.length} modification${publi.journal.length > 1 ? "s" : ""}). L'annuler remet la version d'avant en ligne, et ses modifications reviennent dans le brouillon pour être corrigées.</p>
       <p><button type="button" data-act="annuler-publication"${jeton && !nbModifs && !travailEnCours ? "" : " disabled"}>Annuler la publication de ${heureFr(publi.date)}</button>
@@ -347,7 +376,8 @@ function blocAideAdmin(prochaine) {
     </ol>
     <h3>Si besoin : réglages et secours</h3>
     <ul>
-      <li>La première fois sur un ordinateur : colle la clé donnée par Quentin. Elle reste dans ce navigateur.</li>
+      <li>La première fois sur un ordinateur : colle la clé donnée par Quentin (sans clé, la morgue ne montre que le classeur et la case de la clé). Elle reste dans ce navigateur.</li>
+      <li>« Toute la base en Excel » : un classeur avec toutes les données et tous les calculs, ouvert à tout le monde, même sans clé.</li>
       <li>Erreur publiée : « Annuler la dernière publication » remet la version d'avant en ligne, et tes modifications reviennent dans le brouillon.</li>
     </ul>
     <h3>Rappels</h3>
@@ -364,9 +394,9 @@ function rendreAdmin(message, genre) {
   const y = window.scrollY;
   document.getElementById("contenu").innerHTML = vueAdmin();
   appliquerReplis();
-  // Sans clé, les réglages restent ouverts : c'est là qu'on la colle.
-  const reglages = document.querySelector('[data-sec="a-reglages"]');
-  if (!lireJeton() && reglages) { reglages.classList.remove("replie"); reglages.querySelector(":scope > h2").setAttribute("aria-expanded", "true"); }
+  // Sans clé, les deux blocs restent ouverts : il n'y a qu'eux.
+  if (!lireJeton()) document.querySelectorAll('[data-sec="a-base"], [data-sec="a-cle"]').forEach(s => {
+    s.classList.remove("replie"); const h = s.querySelector(":scope > h2"); if (h) h.setAttribute("aria-expanded", "true"); });
   // La barre du brouillon se colle juste sous l'en-tête du site (lui-même collé en haut).
   const entete = document.querySelector(".entete");
   if (entete) document.documentElement.style.setProperty("--haut-entete", entete.offsetHeight + "px");
@@ -470,15 +500,15 @@ const ACTIONS = {
     ajoutJoueurOuvert = !ajoutJoueurOuvert; rendreAdmin();
     const champ = document.querySelector('form[data-form="joueur"] input'); if (champ) champ.focus();
   },
-  "aller-cle"() {
-    const champ = document.getElementById("a-jeton");
-    if (champ) { champ.scrollIntoView({ behavior: "smooth", block: "center" }); champ.focus({ preventScroll: true }); }
+  "base-excel"() {
+    try { telechargerBase(); } catch (e) { alert("Le classeur n'a pas pu être fabriqué : " + e.message + ". Préviens Quentin."); }
   },
   publier() { publier(); },
   "annuler-publication"() { annulerPublication(); },
   "oublier-jeton"() {
-    if (!confirm("Retirer la clé de ce navigateur ? Il faudra la recoller pour publier.")) return;
+    if (!confirm("Retirer la clé de ce navigateur ? La morgue se referme ; il faudra recoller la clé pour la rouvrir et publier.")) return;
     try { localStorage.removeItem(CLE_JETON); } catch (e) { /* rien */ }
+    if (apercuActif()) { regler(false); installer(PUBLIE); }
     rendreAdmin("Clé retirée de ce navigateur.", "ok");
   },
 };
@@ -590,11 +620,23 @@ async function annulerPublication() {
   }
 }
 
-function garderJeton(f) {
+// La clé n'est gardée que si GitHub l'accepte pour le dépôt du site, avec le droit d'y écrire (permissions.push, quand
+// GitHub le donne). Elle n'est jamais affichée ni envoyée ailleurs qu'à GitHub.
+async function garderJeton(f) {
   const j = f.jeton.value.trim();
   if (!/^(github_pat_|ghp_)\w+$/.test(j)) { alert("Ça ne ressemble pas à une clé GitHub (elle commence par github_pat_). Recopie-la en entier, sans espace."); return; }
-  try { localStorage.setItem(CLE_JETON, j); } catch (e) { alert("Ce navigateur refuse de garder la clé."); return; }
-  rendreAdmin("Clé gardée dans ce navigateur. Tu peux publier.", "ok");
+  verifJeton = true; rendreAdmin();
+  let erreur = "";
+  try {
+    const r = await fetch(API_DEPOT, { cache: "no-store", headers: {
+      Accept: "application/vnd.github+json", Authorization: "Bearer " + j, "X-GitHub-Api-Version": "2022-11-28" } });
+    if (!r.ok) erreur = ERREURS_GITHUB[r.status] || `erreur GitHub ${r.status}`;
+    else { const depot = await r.json(); if (depot.permissions && depot.permissions.push === false) erreur = ERREURS_GITHUB[403]; }
+  } catch (e) { erreur = "pas de réponse de GitHub (connexion internet coupée ?)"; }
+  verifJeton = false;
+  if (erreur) { rendreAdmin(`Clé non gardée : ${erreur}.`); return; }
+  try { localStorage.setItem(CLE_JETON, j); } catch (e) { rendreAdmin("Ce navigateur refuse de garder la clé."); return; }
+  rendreAdmin("Clé vérifiée et gardée dans ce navigateur : la morgue est ouverte, tu peux publier.", "ok");
 }
 
 function telechargerBlob(blob, nom) {

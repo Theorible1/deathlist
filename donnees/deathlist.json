@@ -41,8 +41,10 @@
  "joueurs": [
   "Alexis",
   "Capucine",
-  "Charles",
   "Charlène",
+  "Charles",
+  "Émeline",
+  "Étienne",
   "Eva",
   "Fabien",
   "Flore",
@@ -62,9 +64,7 @@
   "Simon",
   "Sophie",
   "Thibaut",
-  "Thomas",
-  "Émeline",
-  "Étienne"
+  "Thomas"
  ],
  "deces": [
   {
@@ -250,6 +250,14 @@
    "confiance": "moyenne",
    "source": "https://en.wikipedia.org/wiki/Nigel_Starmer-Smith",
    "validee_par": null
+  },
+  {
+   "id": "abdoulaye-wade",
+   "nom": "Abdoulaye Wade",
+   "date": "2026-12-03",
+   "confiance": "déclaré par l'administrateur",
+   "source": null,
+   "validee_par": "administrateur, 3 déc. 2026"
   }
  ],
  "editions": [
@@ -6821,8 +6829,8 @@
      "joueurs": [
       "Fabien"
      ],
-     "points": 3,
-     "deces": 3,
+     "points": 4,
+     "deces": 4,
      "liste": [
       "ginette-kolinka",
       "abdoulaye-wade",
@@ -6893,8 +6901,8 @@
      "joueurs": [
       "Pierre-Yves"
      ],
-     "points": 2.5,
-     "deces": 2,
+     "points": 3.5,
+     "deces": 3,
      "liste": [
       "marie-rose-tessier",
       "abdoulaye-wade",
@@ -6917,8 +6925,8 @@
      "joueurs": [
       "Simon"
      ],
-     "points": 6,
-     "deces": 4,
+     "points": 7,
+     "deces": 5,
      "liste": [
       "ethel-caterham",
       "alan-greenspan",
@@ -7917,5 +7925,6 @@
   "2024, Jean-Baptiste : 4 décès, déduit de sa liste (absent du PDF et du message de Gaël)",
   "Herbert Blomstedt (4/11/2026) : date ajoutée après la validation de Gaël",
   "Nigel Starmer-Smith (26/11/2026) : décès signalé par Gaël le 01/12/2026, date lue sur Wikipédia"
- ]
+ ],
+ "derniere_modification": "2026-12-03"
 }

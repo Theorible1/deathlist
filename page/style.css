@@ -172,6 +172,74 @@ svg.mini .cible-mini:hover{fill:color-mix(in srgb,var(--accent) 35%,transparent)
   .entete .droite{margin-left:0}
 }
 
+/* Téléphone (sous 560 px), choix de Quentin du 03/12/2026 (maquettes A et C mélangées) : rien ne change sur PC.
+   En-tête pour toutes les pages ; le reste pour Suivi mortuaire et Archives seulement (body[data-onglet], app.js). */
+.barre .pas,.bascule,.voir-tout,.glisse{display:none}
+@media (max-width:560px){
+  /* En-tête : logo et thème sur une ligne, les onglets sur une seule ligne qui glisse */
+  .entete-in{gap:6px 10px}
+  .entete .droite{order:2;margin-left:auto}
+  .marque{flex:1 1 auto;min-width:0;font-size:14px;gap:8px}.marque span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .marque .logo{width:32px;height:32px}
+  select.choix-theme{max-width:96px;font-size:12px;padding:4px 2px}
+  nav.menu{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  nav.menu::-webkit-scrollbar{display:none}
+  nav.menu a{white-space:nowrap;flex:none}
+
+  /* Titres de bloc : le titre, le « i » à droite, l'explication en dessous */
+  :is([data-onglet=global],[data-onglet=archives]) .carte>h2{flex-wrap:wrap;row-gap:2px}
+  :is([data-onglet=global],[data-onglet=archives]) .carte>h2 .info{order:2;margin-left:auto}
+  :is([data-onglet=global],[data-onglet=archives]) .carte>h2 .glose{order:3;flex-basis:100%;padding-left:24px;text-transform:none;letter-spacing:0;font-size:12px}
+  :is([data-onglet=global],[data-onglet=archives]) .carte{padding:14px 12px}
+
+  /* Podium : le 1er en vedette sur toute la largeur, les 2e, 3e et 4e côte à côte en dessous, dans l'ordre */
+  .podium.vedette{display:flex;flex-wrap:wrap;gap:6px}
+  .podium.vedette .marche{flex:1 1 0;order:0;padding:8px 4px}
+  .podium.vedette .marche.r1{flex-basis:100%;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;text-align:left;padding:10px 14px}
+  .podium.vedette .marche.r1 .med{grid-row:1/3}
+  .podium.vedette .marche.r1 .med img{height:76px;margin:0}
+  .podium.vedette .marche.r1 .qui{font-size:20px;align-self:end}
+  .podium.vedette .marche.r1 .combien{font-size:13px;align-self:start}
+  .podium.vedette .marche:not(.r1) .med img{height:40px}
+  .podium.vedette .marche:not(.r1) .qui{font-size:12.5px;line-height:1.25}
+  .podium.vedette .marche:not(.r1) .combien{font-size:11px;line-height:1.3}
+  .podium.vedette .marche:not(.r1) .sep{display:none}.podium.vedette .marche:not(.r1) .v{display:block}
+
+  /* Tableaux complets qui glissent, Rang et Joueur fixes, ombre à droite et « fais glisser » quand ça déborde */
+  :is([data-onglet=global],[data-onglet=archives]) :is(th,td){padding-left:6px;padding-right:6px}
+  :is([data-onglet=global],[data-onglet=archives]) td.rang{width:32px;min-width:32px}
+  .glisse-tab .defil :is(td,th):nth-child(-n+2){position:sticky;background:var(--surface);z-index:1}
+  .glisse-tab .defil :is(td,th):nth-child(1){left:0}
+  .glisse-tab .defil :is(td,th):nth-child(2){left:var(--l2,32px);box-shadow:6px 0 6px -6px rgba(0,0,0,.6)}
+  .glisse-tab .defil.deborde{background:linear-gradient(to left,color-mix(in srgb,var(--accent) 22%,transparent),transparent 26px) right/26px 100% no-repeat}
+  .glisse-tab .glisse{display:block;text-align:right;font-size:11px;color:var(--ink-2);margin-top:4px}
+
+  /* Avis de décès : deux lignes (la personnalité et ses points, puis la date et qui l'avait nommée), les 5 derniers */
+  [data-sec=deces] table,[data-sec=deces] tbody{display:block}
+  [data-sec=deces] thead{display:none}
+  [data-sec=deces] tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;padding:8px 0;border-bottom:1px solid var(--grid)}
+  [data-sec=deces] td{border:0;padding:0;text-align:left}
+  [data-sec=deces] td:nth-child(1){grid-area:2/1;color:var(--ink-2);font-size:12px;white-space:nowrap}
+  [data-sec=deces] td:nth-child(2){grid-area:1/1/2/3;font-weight:650}
+  [data-sec=deces] td:nth-child(3){grid-area:2/2/3/4;color:var(--ink-2);font-size:12px}
+  [data-sec=deces] td:nth-child(4){grid-area:1/3;white-space:nowrap;font-weight:650}
+  [data-sec=deces] td:nth-child(3)::before{content:"· "}
+  [data-sec=deces] td.vide{grid-area:auto}
+  [data-sec=deces]:not(.tout) tr.plus{display:none}
+  [data-sec=deces] .voir-tout{display:block;width:100%;margin-top:10px}
+  section.carte.replie>.voir-tout{display:none}
+
+  /* Archives : un classement à la fois (bascule), année et époque choisies avec ◀ ▶ */
+  .bascule{display:flex;border:1px solid var(--border-strong);border-radius:99px;padding:3px;background:var(--surface);margin-bottom:12px}
+  .bascule button{flex:1;border:0;border-radius:99px;background:transparent;color:var(--ink-2);font-weight:600;padding:7px 8px}
+  .bascule button.on{background:var(--bouton,var(--accent));color:var(--sur-bouton,#fff)}
+  .grille.b0>:nth-child(2),.grille.b1>:nth-child(1){display:none}
+  #p-histo,#p-epoque{display:none}
+  .barre .pas{display:flex;align-items:center;gap:8px;width:100%}
+  .barre .pas b{flex:1;text-align:center;font-size:16px}
+  .barre .pas button{width:44px;height:38px;padding:0;font-size:16px}
+}
+
 /* onglet Administration */
 input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px}
 textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5;resize:vertical}
@@ -189,6 +257,55 @@ label.case{display:flex;gap:8px;align-items:center;margin:10px 0}
 .badge.alerte{background:var(--att-bg);color:var(--warn-ink)}
 tr.choisi td{background:var(--surface-2)}
 td.actions{white-space:nowrap;text-align:right}
+/* Morgue rangée par fréquence (maquette A, 03/12/2026) : la fonction en titre, le nom du jeu en petit */
+h2.fonction{font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+h2.fonction .jeu{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-shadow:none;font-size:12px;font-style:italic;font-weight:400;color:var(--ink-2)}
+h2.fonction .compte{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-shadow:none;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:0 8px}
+.barre-brouillon{position:sticky;top:calc(var(--haut-entete,60px) + 6px);z-index:15;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--rayon);padding:10px 14px;box-shadow:var(--ombre)}
+.barre-brouillon .etat{display:flex;align-items:center;gap:8px;font-weight:600}
+.barre-brouillon .pousse{flex:1}
+.barre-brouillon .annee{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.barre-brouillon select{padding:4px 8px}
+.barre-brouillon label.case{margin:0}
+.journal-ouvert{flex-basis:100%;border-top:1px solid var(--border);padding-top:8px}
+.pastille{width:10px;height:10px;border-radius:50%;background:var(--warn);flex:none}
+.pastille.ok{background:var(--accent)}
+button.gros{padding:10px 18px;font-size:15px}
+button.discret{background:transparent;border-color:transparent;color:var(--ink-2);text-decoration:underline;padding:2px 6px}
+button.discret:hover{color:var(--ink);background:transparent}
+button.danger{color:var(--warn-ink,var(--warn))}
+.recherche{display:grid;gap:10px}
+.recherche .champ-grand{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px}
+.reconnu{display:flex;gap:12px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:var(--info-bg);border-radius:var(--rayon);padding:10px 14px}
+.reconnu .nom{font-weight:700;font-size:15px}
+.reconnu .gain{margin-left:auto;text-align:right;font-weight:700;font-size:18px;white-space:nowrap}
+.reconnu .gain small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
+.ligne-champs{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:flex-end}
+.ligne-champs label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-2)}
+.ligne-champs label.large{flex:1 1 240px}.ligne-champs label.large input{width:100%;box-sizing:border-box}
+td.fin{text-align:right;white-space:nowrap}
+button.plus{margin-top:8px}
+.entete-bloc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.entete-bloc h2,.entete-bloc h3{margin:0}
+.entete-bloc .pousse{flex:1}
+.tuiles-joueurs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.tuile-joueur{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 12px;border-radius:var(--rayon);background:var(--surface-2)}
+.tuile-joueur .qui{font-weight:650}
+.tuile-joueur .det{font-size:12px;color:var(--ink-2)}
+.tuile-joueur.incomplete{border-color:var(--warn)}
+.tuile-joueur.choisi{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+.etapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.etape{border:1px solid var(--border);border-radius:var(--rayon);padding:12px;background:var(--surface-2);display:grid;gap:8px;align-content:start}
+.etape .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--bouton,var(--accent));color:var(--sur-bouton,#fff)}
+.etape p{margin:0;font-size:13px}
+section[data-sec="a-reglages"] h3{margin:14px 0 4px;font-size:14px}
+@media (max-width:760px){
+  .barre-brouillon{position:static}
+  .barre-brouillon .pousse{display:none}
+  .etapes{grid-template-columns:minmax(0,1fr)}
+  .reconnu{flex-wrap:wrap}.reconnu .gain{margin-left:0;text-align:left}
+}
 .marque span{font-family:Impact,"Arial Black",sans-serif;letter-spacing:.04em;font-weight:400;font-size:17px}
 section.aide{font-size:13px}section.aide h3{margin:12px 0 4px;font-size:14px}section.aide ol,section.aide ul{margin:0;padding-left:22px}section.aide li{margin:3px 0}
 h2 .glose{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-shadow:none;text-transform:none;font-style:italic;font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink-2);margin-left:4px}

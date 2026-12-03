@@ -27,12 +27,13 @@ function podium(lignes, valeur) {
   const rangs = [...new Set(lignes.map(l => l.rang))].filter(r => r <= 4).sort((a, b) => a - b);
   if (!rangs.length) return "";
   const marches = rangs.map(r => lignes.filter(l => l.rang === r));
-  return `<div class="podium" style="grid-template-columns:repeat(${marches.length},minmax(0,1fr))">${marches.map((ls, i) => {
+  // « vedette » : sur téléphone, le 1er sur toute la largeur et les suivants côte à côte dessous (style.css)
+  return `<div class="podium vedette" style="grid-template-columns:repeat(${marches.length},minmax(0,1fr))">${marches.map((ls, i) => {
     const r = ls[0].rang;
     return `<div class="marche r${i + 1}">
       <div class="med"><img src="images/podium_${r}.webp" alt="${MEDAILLES[r - 1]}" width="240" height="200" loading="lazy"></div>
       <div class="qui">${ls.map(l => esc(l.nom)).join(", ")}</div>
-      <div class="combien">${r}${r === 1 ? "er" : "e"}${ls.length > 1 ? " ex aequo" : ""} · ${valeur(ls[0])}</div></div>`;
+      <div class="combien"><span class="rg">${r}${r === 1 ? "er" : "e"}${ls.length > 1 ? " ex aequo" : ""}</span><span class="sep"> · </span><span class="v">${valeur(ls[0])}</span></div></div>`;
   }).join("")}</div>`;
 }
 
@@ -69,10 +70,51 @@ function puces(id, options, actif) {
 
 function brancherPuces(id, rappel) {
   document.getElementById(id).addEventListener("click", ev => {
-    const b = ev.target.closest("button"); if (!b) return;
+    const b = ev.target.closest("button"); if (!b || b.disabled || b.dataset.v == null) return;
     rappel(b.dataset.v);
   });
 }
+
+// Sur téléphone seulement (style.css, sous 560 px) : choix « ◀ 2026 ▶ » qui remplace une rangée de puces.
+// Ses boutons portent la valeur voisine : on le branche avec brancherPuces(id + "-pas", ...).
+function pas(id, options, actif) {
+  const i = options.findIndex(([v]) => String(v) === String(actif));
+  const bt = (j, f, lib) => `<button type="button" aria-label="${lib}"${options[j] ? ` data-v="${esc(options[j][0])}"` : " disabled"}>${f}</button>`;
+  return `<div class="pas" id="${id}-pas">${bt(i - 1, "◀", "précédent")}<b>${esc(options[i] ? options[i][1] : "")}</b>${bt(i + 1, "▶", "suivant")}</div>`;
+}
+
+// Sur téléphone : un tableau plus large que l'écran reçoit une ombre à droite et « fais glisser » dessous (style.css).
+function reperesDefil() {
+  document.querySelectorAll(".glisse-tab .defil").forEach(df => {
+    const deborde = df.scrollWidth > df.clientWidth + 4;
+    df.classList.toggle("deborde", deborde);
+    const c1 = df.querySelector("tr > :first-child"); // la colonne Joueur, fixe, se cale juste après la colonne Rang
+    if (c1 && c1.offsetWidth) df.style.setProperty("--l2", c1.offsetWidth + "px");
+    const aide = df.nextElementSibling && df.nextElementSibling.classList.contains("glisse") ? df.nextElementSibling : null;
+    if (deborde && !aide) df.insertAdjacentHTML("afterend", `<span class="glisse">fais glisser le tableau pour voir les autres colonnes →</span>`);
+    if (!deborde && aide) aide.remove();
+  });
+}
+addEventListener("resize", () => requestAnimationFrame(reperesDefil));
+
+// Sur téléphone : avis de décès réduits aux 5 derniers, et bascule « Classement / Tableau de chasse » des archives.
+let decesTout = false, vueHisto = 0;
+document.addEventListener("click", ev => {
+  const v = ev.target.closest(".voir-tout");
+  if (v) {
+    decesTout = !decesTout;
+    v.closest("section").classList.toggle("tout", decesTout);
+    v.textContent = decesTout ? "Montrer seulement les 5 derniers" : v.dataset.lib;
+    return;
+  }
+  const b = ev.target.closest(".bascule button");
+  if (b) {
+    vueHisto = Number(b.dataset.b);
+    const g = b.parentNode.nextElementSibling;
+    g.classList.remove("b0", "b1"); g.classList.add("b" + vueHisto);
+    b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  }
+});
 
 // Tracé lissé (interpolation cubique monotone, Fritsch-Carlson) : arrondi entre les points, sans jamais dépasser
 // les valeurs réelles (pas de rang au-dessus du 1er ni de bosse inventée entre deux mois égaux).
@@ -148,7 +190,7 @@ function miniCourbe(rangs, nbJoueurs, nom) {
 }
 
 // Blocs enroulables : clic sur le titre ; état gardé dans le navigateur de chacun.
-const REPLIS_DEFAUT = { montees: true, global: true, "a-aide": true }; // Résurrections repliées par défaut (demande de Gaël, 21/11/2026)
+const REPLIS_DEFAUT = { montees: true, global: true, "a-aide": true, "a-reglages": true }; // Résurrections repliées par défaut (demande de Gaël, 21/11/2026)
 const CLE_REPLIS = "deathlist.replis";
 function lireReplis() { try { return JSON.parse(localStorage.getItem(CLE_REPLIS)) || {}; } catch (e) { return {}; } }
 function appliquerReplis() {
@@ -166,6 +208,7 @@ function basculer(h) {
   memo[s.dataset.sec] = s.classList.contains("replie");
   h.setAttribute("aria-expanded", String(!memo[s.dataset.sec]));
   try { localStorage.setItem(CLE_REPLIS, JSON.stringify(memo)); } catch (e) { /* mémoire refusée : vaut pour cette visite */ }
+  reperesDefil(); // un tableau déplié peut déborder sur téléphone
 }
 document.addEventListener("click", ev => {
   if (ev.target.closest(".info")) return; // le « i » ouvre sa bulle sans enrouler le bloc
@@ -188,10 +231,10 @@ function vueGlobale() {
   const maxP = Math.max(...et.principal.map(l => l.points));
   const maxD = Math.max(...et.annexe.map(l => l.deces));
 
-  const parDeces = decesAnnee.slice().reverse().map(d => {
+  const parDeces = decesAnnee.slice().reverse().map((d, i) => {
     const qui = D.editions.find(e => e.annee === ANNEE).participants.filter(p => p.liste.includes(d.id)).map(p => p.joueurs[0]);
     const val = M.bareme(et.epoque, qui.length);
-    return `<tr><td class="num">${dateFr(d.date)}</td><td>${esc(d.nom)}</td><td>${qui.map(esc).join(", ")}</td><td class="num">${pts(val)}</td></tr>`;
+    return `<tr${i >= 5 ? ` class="plus"` : ""}><td class="num">${dateFr(d.date)}</td><td>${esc(d.nom)}</td><td>${qui.map(esc).join(", ")}</td><td class="num">${pts(val)}</td></tr>`;
   }).join("");
 
   return `
@@ -203,7 +246,7 @@ function vueGlobale() {
   </section>
 
   <div class="grille">
-    <section class="carte" data-sec="classement">
+    <section class="carte glisse-tab" data-sec="classement">
       <h2>${titre("Classement des fossoyeurs", `classement ${ANNEE}${et.enCours ? ", en cours" : ""}`,
         `Points de l'année. ${D.epoques.find(e => e.id === et.epoque).bareme}. Égalité : nombre de décès, puis moyenne d'âge de la liste la plus basse (âge au 1er janvier). Évol. : places gagnées ou perdues depuis la fin du mois précédent.`)}</h2>
       ${podium(et.principal, l => pts(l.points))}
@@ -215,7 +258,7 @@ function vueGlobale() {
       </table></div>
     </section>
 
-    <section class="carte" data-sec="annexe">
+    <section class="carte glisse-tab" data-sec="annexe">
       <h2>${titre("Tableau de chasse", `classement ${ANNEE} au nombre de décès`,
         "Classement annexe : seul compte le nombre de personnes de la liste qui sont mortes cette année, sans les points.")}</h2>
       ${podium(et.annexe, l => l.deces + " décès")}
@@ -238,13 +281,14 @@ function vueGlobale() {
       </div>`; }).join("")}</div>
   </section>
 
-  <section class="carte" data-sec="deces">
+  <section class="carte${decesTout ? " tout" : ""}" data-sec="deces">
     <h2>${titre("Avis de décès", `décès ${ANNEE} : ${decesAnnee.length}`,
       "Les personnalités nommées qui sont mortes cette année, la plus récente en haut. Valeur : points rapportés à chaque joueur qui l'avait nommée (selon le nombre de listes).")}</h2>
     <div class="defil"><table>
       <thead><tr><th class="num">Date</th><th>Personnalité</th><th>Nommée par</th><th class="num">Valeur</th></tr></thead>
       <tbody>${parDeces || `<tr><td colspan="4" class="vide">Aucun décès pour l'instant.</td></tr>`}</tbody>
     </table></div>
+    ${decesAnnee.length > 5 ? `<button type="button" class="voir-tout" data-lib="Voir les ${decesAnnee.length} décès">${decesTout ? "Montrer seulement les 5 derniers" : `Voir les ${decesAnnee.length} décès`}</button>` : ""}
   </section>`;
 }
 
@@ -341,8 +385,8 @@ function carteRang(id, meta, lignes, { sans = [], colonne = "Joueur", forme = ""
 
 function vueArchives() {
   return `<section class="carte" id="bloc-histo" data-sec="histo"></section>
-  <section class="carte" id="bloc-global" data-sec="global"></section>
-  <section class="carte" id="bloc-taux" data-sec="taux"></section>`;
+  <section class="carte glisse-tab" id="bloc-global" data-sec="global"></section>
+  <section class="carte glisse-tab" id="bloc-taux" data-sec="taux"></section>`;
 }
 
 function blocHistorique(annee) {
@@ -351,9 +395,11 @@ function blocHistorique(annee) {
   document.getElementById("bloc-histo").innerHTML = `
     <h2>${titre("Les archives du cimetière", "classements année par année",
       "Classement et tableau de chasse de chaque année. Les règles ont changé selon les époques (rappel sous les boutons). Pas d'édition en 2019.")}</h2>
-    <div class="barre">${puces("p-histo", H.map(e => [e.annee, e.annee + (e.enCours ? " (en cours)" : "")]), annee)}</div>
+    <div class="barre">${puces("p-histo", H.map(e => [e.annee, e.annee + (e.enCours ? " (en cours)" : "")]), annee)}
+      ${pas("p-histo", H.map(e => [e.annee, e.annee + (e.enCours ? " (en cours)" : "")]), annee)}</div>
     <p class="sous">${esc(descEpoque(D.epoques.find(e => e.id === et.epoque)))}</p>
-    <div class="grille">
+    <div class="bascule" role="tablist"><button type="button" data-b="0" class="${vueHisto ? "" : "on"}">Classement aux points</button><button type="button" data-b="1" class="${vueHisto ? "on" : ""}">Tableau de chasse</button></div>
+    <div class="grille b${vueHisto}">
       <div class="sous-bloc"><h3>Classement des fossoyeurs <small class="glose">(points)</small></h3>${podium(et.principal, l => pts(l.points))}
         <table><thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Points</th><th class="num">Décès</th></tr></thead>
         <tbody>${et.principal.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td>${barre(l.points, maxP)}</td><td class="num">${l.deces}</td></tr>`).join("")}</tbody></table></div>
@@ -362,6 +408,7 @@ function blocHistorique(annee) {
         <tbody>${et.annexe.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td class="num">${l.deces}</td></tr>`).join("")}</tbody></table></div>
     </div>`;
   brancherPuces("p-histo", blocHistorique);
+  brancherPuces("p-histo-pas", blocHistorique);
 }
 
 function blocGlobal() {
@@ -389,6 +436,7 @@ function blocTaux() {
     <h2>${titre("Le flair du charognard", "taux de réussite par époque",
       `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
     <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
+      ${pas("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
       ${puces("p-cle", [["tauxPoints", "Points par participation"], ["tauxDeces", "Décès par participation"]], tauxCle)}</div>
     <p class="sous">${esc(descEpoque(ep))}</p>
     <div class="defil"><table>
@@ -397,6 +445,8 @@ function blocTaux() {
     </table></div>
 `;
   brancherPuces("p-epoque", v => { tauxEpoque = v; blocTaux(); });
+  brancherPuces("p-epoque-pas", v => { tauxEpoque = v; blocTaux(); });
+  reperesDefil();
   brancherPuces("p-cle", v => { tauxCle = v; blocTaux(); });
 }
 
@@ -498,6 +548,7 @@ function blocArchivesListes() {
 function afficher() {
   const onglet = { "#joueur": "joueur", "#archives": "archives", "#hall": "hall", "#admin": "admin" }[location.hash] || "global";
   document.querySelectorAll("nav.menu a").forEach(a => a.toggleAttribute("aria-current", a.dataset.onglet === onglet));
+  document.body.dataset.onglet = onglet; // mise en page téléphone propre à Suivi mortuaire et Archives (style.css)
   if (onglet === "admin") {
     document.getElementById("titre").textContent = "La morgue (administration)";
     rendreAdmin();
@@ -529,6 +580,7 @@ function afficher() {
       `<section class="bandeau att"><b>Aperçu :</b> tu vois tes modifications non publiées. Les joueurs voient encore la version publiée. <a href="#admin">Retour à la morgue</a></section>`);
   }
   document.querySelectorAll("nav.menu a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
+  reperesDefil();
 }
 
 // Calcule tout ce que la page affiche à partir d'un jeu de données (publié, ou brouillon en aperçu), puis réaffiche.

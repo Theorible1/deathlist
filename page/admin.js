@@ -24,6 +24,9 @@ let joueurEdite = null;  // joueur dont la liste est ouverte
 let texteEdite = "";     // texte de la liste en cours de saisie
 let apercuMemoire = false;
 let travailEnCours = "";  // texte affiché pendant une publication ou une annulation (boutons bloqués)
+let journalOuvert = false;      // liste des modifications dépliée dans la barre du brouillon
+let tousDeces = false;          // tous les décès de l'année affichés (sinon les 5 derniers)
+let ajoutJoueurOuvert = false;  // formulaire « Ajouter un joueur » ouvert
 
 // Identifiant d'une personnalité : même calcul que slug() de outils/construire_donnees.py (sans les corrections d'orthographe).
 const slugJs = nom => nom.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/-/g, " ")
@@ -152,6 +155,9 @@ function contenuTableur(d, a) {
   return { epoque: ed ? ed.epoque : prec.epoque, joueurs: prec.participants.map(p => ({ nom: p.joueurs[0], liste: [] })) };
 }
 
+// Mise en page (maquette A, choisie par Quentin le 03/12/2026) : une barre du brouillon toujours visible (année, état,
+// Publier), puis les tâches de la plus fréquente à la plus rare : déclarer un décès, décès déclarés, joueurs et listes,
+// préparer l'année suivante, réglages et secours (replié), mode d'emploi (replié).
 function vueAdmin() {
   const b = brouillon(), d = b.donnees;
   const annees = d.editions.filter(avecListes).map(e => e.annee);
@@ -159,144 +165,97 @@ function vueAdmin() {
   const ed = d.editions.find(e => e.annee === anneeAdmin);
   const garde = !!lireBrouillon();
   const baseChangee = garde && b.base !== empreinte(PUBLIE);
-  const nbModifs = b.journal.length;
-  const derniere = d.editions.filter(e => e.participants.length && e.annee <= prochaineAnnee(d)).pop() || ed;
-  const prochaine = prochaineAnnee(d);
+  const nbModifs = b.journal.length, s = nbModifs > 1 ? "s" : "";
   const jeton = !!lireJeton(), publi = dernierePubli();
   const publiPasVisible = publi && publi.empreinte !== empreinte(PUBLIE) && Date.now() - new Date(publi.date) < 15 * 60000;
 
   return `
-  <section class="bandeau info">Tout ce que tu saisis ici reste dans un brouillon, dans ce navigateur : la page des joueurs ne change qu'au clic sur « Publier ».${jeton ? "" : " <b>Pas encore de clé :</b> tu peux tout préparer, mais pas publier (bloc « Les cendres encore chaudes »)."}</section>
+  <div class="barre-brouillon" id="a-barre">
+    <label class="annee">Année <select id="a-annee">${annees.map(a => `<option value="${a}"${a === anneeAdmin ? " selected" : ""}>${a}</option>`).join("")}</select></label>
+    <span class="etat">${nbModifs ? `<span class="pastille"></span><span><b>${nbModifs}</b> modification${s} à publier</span>` : `<span class="pastille ok"></span><span>Tout est publié</span>`}</span>
+    ${nbModifs ? `<button type="button" class="discret" data-act="voir-journal" aria-expanded="${journalOuvert}">${journalOuvert ? "masquer" : "voir lesquelles"}</button>` : ""}
+    <span class="pousse"></span>
+    <label class="case"><input type="checkbox" data-act="apercu"${apercuActif() ? " checked" : ""}${nbModifs ? "" : " disabled"}> Aperçu dans les onglets</label>
+    <button type="button" class="principal" data-act="publier"${nbModifs && jeton && !travailEnCours ? "" : " disabled"} title="${jeton ? "Envoyer le brouillon en ligne : les joueurs le voient 1 à 2 minutes après" : "Colle d'abord la clé (Réglages et secours)"}">Publier</button>
+    ${journalOuvert && nbModifs ? `<div class="journal-ouvert">
+      <ol class="journal">${b.journal.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+      <p class="sous">Gardées dans ce navigateur, sur cet ordinateur, même si tu fermes la page. Tout effacer et revenir à la version en ligne :
+        <button type="button" class="discret danger" data-act="abandonner"${travailEnCours ? " disabled" : ""}>abandonner mes modifications</button></p>
+    </div>` : ""}
+  </div>
   ${travailEnCours ? `<section class="bandeau att"><b>${esc(travailEnCours)}</b> Ne ferme pas la page.</section>` : ""}
   ${publiPasVisible && !travailEnCours ? `<section class="bandeau att">Ta publication de ${heureFr(publi.date)} n'est pas encore visible ici. Attends 1 à 2 minutes et recharge la page avant de faire d'autres modifications.</section>` : ""}
+  ${baseChangee ? `<section class="bandeau att">La version publiée a changé depuis le début de ce brouillon. Publier ce brouillon écraserait ces changements : au moindre doute, préviens Quentin.</section>` : ""}
+  ${jeton ? "" : `<section class="bandeau info"><b>Pas encore de clé :</b> tu peux tout préparer, mais pas publier. La clé se colle une seule fois, dans « Réglages et secours », en bas de la page.
+    <button type="button" class="petit" data-act="aller-cle">Coller la clé</button></section>`}
   <div id="a-message"></div>
 
-  <section class="carte aide" data-sec="a-aide">
-    <h2>${titre("Le manuel du croque-mort", "mode d'emploi de l'administrateur", "Tout ce qu'il faut faire dans la morgue, étape par étape : listes en début d'année, décès pendant l'année, vérification et publication.")}</h2>
-    <h3>1. En début d'année : les listes</h3>
-    <ol>
-      <li>Bloc « Le registre des inhumations » : clique « Tableur vierge ${prochaine} ». Le fichier contient déjà les joueurs de l'année d'avant, 15 lignes chacun.</li>
-      <li>Ouvre-le dans Excel et remplis Personnalité, Pays (FRA, USA...) et Âge au 1er janvier. Ne touche pas à la ligne des titres.</li>
-      <li>Nouveau joueur : ajoute des lignes en bas avec son prénom dans la colonne Joueur. Joueur qui arrête : laisse ses lignes vides.</li>
-      <li>Enregistre, puis « Importer un tableur rempli ». La page lit l'année du fichier, la crée si besoin, et montre ce qui est à vérifier (nom en double, liste incomplète, trop de vieux, pas de jeune...). Un nom en double bloque l'import : corrige le tableur et recommence.</li>
-      <li>Tu peux réimporter autant de fois que tu veux : les listes des joueurs du fichier sont remplacées.</li>
-      <li>Sans tableur : bloc « Fossoyeurs et listes noires », « Ajouter un joueur » puis « Saisir la liste » (une personne par ligne : nom ; pays ; âge).</li>
-    </ol>
-    <h3>2. Pendant l'année : les décès</h3>
-    <ol>
-      <li>Bloc « Signer un certificat de décès » : tape quelques lettres du nom, choisis la personne. La page dit qui l'avait nommée et ce que ça rapporte.</li>
-      <li>Mets la date du décès (référence : sa page Wikipédia) et, si tu veux, le lien de la source. Clique « Ajouter le décès » : points, classements et courbes se recalculent tout seuls.</li>
-      <li>Erreur : bouton « Retirer » sur la ligne du décès.</li>
-    </ol>
-    <h3>3. Vérifier puis publier</h3>
-    <ol>
-      <li>Tout ce que tu fais est gardé dans un brouillon, dans ce navigateur, sur cet ordinateur (même si tu fermes la page). La liste de tes modifications est dans « Les cendres encore chaudes ».</li>
-      <li>Coche « Voir les onglets de suivi avec mes modifications » pour regarder le Suivi mortuaire et les fiches comme les joueurs les verront.</li>
-      <li>La première fois sur un ordinateur : colle la clé (le jeton donné par Quentin) dans « Les cendres encore chaudes », puis « Garder la clé ». Elle reste dans ce navigateur.</li>
-      <li>« Publier » : envoie le brouillon en ligne ; les joueurs voient la mise à jour au bout de 1 à 2 minutes. Recharge la page après ce délai avant de continuer.</li>
-      <li>Erreur publiée : « Annuler la dernière publication » remet la version d'avant en ligne, et tes modifications reviennent dans le brouillon pour que tu les corriges.</li>
-      <li>« Abandonner mes modifications » : efface le brouillon et revient à la version en ligne.</li>
-    </ol>
-    <h3>Rappels</h3>
-    <ul>
-      <li>Points (depuis 2024) : 2 points si la personne n'est que dans une liste, 1,5 si elle est dans deux, 1 si elle est dans trois ou plus. Égalité : nombre de décès, puis moyenne d'âge la plus basse.</li>
-      <li>Change d'ordinateur ou de navigateur seulement après avoir publié : le brouillon ne suit pas.</li>
-      <li>« Sauvegarde technique (.json) » : le fichier de données de la page, pas un tableur. Utile seulement si Quentin te le demande.</li>
-      <li>Un souci, un doute : préviens Quentin avant de publier.</li>
-    </ul>
-  </section>
-
-  <section class="carte" data-sec="a-tableur">
-    <h2>${titre("Le registre des inhumations", "listes par tableur Excel", `Tableur vierge ${prochaine} : les joueurs de ${derniere.annee} déjà écrits (${(REGLES_LISTE[derniere.epoque] || {}).noms || 15} lignes chacun), les personnalités à remplir. Remplis Personnalité, Pays et Âge sans toucher aux titres, enregistre, puis importe-le : la page reconnaît l'année du tableur (et la crée si besoin) et met à jour d'un coup les listes de tous les joueurs du fichier. Nouveau joueur : son prénom dans la colonne Joueur. Joueur qui ne rejoue pas : lignes vides.`)}</h2>
-    <div class="barre boutons">
-      <button type="button" class="principal" data-act="modele-tableur" data-a="${prochaine}">📄 Tableur vierge ${prochaine} (listes_${prochaine}.xlsx)</button>
-      <button type="button" data-act="modele-tableur" data-a="${anneeAdmin}">📊 Tableur ${anneeAdmin} (avec ce qui est déjà saisi)</button>
-      <button type="button" class="principal" data-act="importer-tableur">📥 Importer un tableur rempli</button>
-      <input type="file" id="a-fichier-tableur" accept=".xlsx,.csv" hidden>
-    </div>
-  </section>
-
-  <section class="carte" data-sec="a-etat">
-    <h2>${titre("Les cendres encore chaudes", nbModifs ? `brouillon : ${nbModifs} modification${nbModifs > 1 ? "s" : ""} non publiée${nbModifs > 1 ? "s" : ""}` : "brouillon", "Tes modifications sont gardées dans ce navigateur, sur cet ordinateur, même si tu fermes la page. Publier : met la page à jour pour tout le monde au bout de 1 à 2 minutes. Annuler la dernière publication : remet en ligne la version d'avant. Sauvegarde technique : le fichier de données de la page (pas un tableur), utile seulement en cas de souci.")}</h2>
-    ${nbModifs ? `<ol class="journal">${b.journal.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p>Aucune modification : le brouillon est identique à la version publiée.</p>`}
-    ${baseChangee ? `<div class="bandeau att">La version publiée a changé depuis le début de ce brouillon. Publier ce brouillon écraserait ces changements.</div>` : ""}
-    <label class="case"><input type="checkbox" data-act="apercu"${apercuActif() ? " checked" : ""}${nbModifs ? "" : " disabled"}> Voir les onglets de suivi avec mes modifications (aperçu)</label>
-    <div class="barre boutons">
-      <button type="button" class="principal" data-act="publier"${nbModifs && jeton && !travailEnCours ? "" : " disabled"} title="${jeton ? "Envoyer le brouillon en ligne" : "Colle d'abord la clé, juste en dessous"}">Publier</button>
-      <button type="button" data-act="abandonner"${nbModifs && !travailEnCours ? "" : " disabled"}>Abandonner mes modifications</button>
-      <button type="button" class="petit" data-act="telecharger" title="Fichier technique lu par la page, pas un tableur">Sauvegarde technique (.json)</button>
-    </div>
-    ${publi ? `<p class="sous">Dernière publication depuis ce navigateur : ${jourFr(publi.date)} à ${heureFr(publi.date)} (${publi.journal.length} modification${publi.journal.length > 1 ? "s" : ""}).
-      <button type="button" class="petit" data-act="annuler-publication"${jeton && !nbModifs && !travailEnCours ? "" : " disabled"} title="${nbModifs ? "Publie ou abandonne d'abord le brouillon en cours" : "Remettre en ligne la version d'avant"}">Annuler la dernière publication</button></p>` : ""}
-    ${jeton ? `<p class="sous">🗝️ Clé en place dans ce navigateur. <button type="button" class="petit" data-act="oublier-jeton">Retirer la clé de ce navigateur</button></p>`
-      : `<form data-form="jeton" class="formulaire" autocomplete="off">
-      <label class="large">🗝️ La clé du caveau (jeton donné par Quentin, à coller une seule fois) <input type="password" name="jeton" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
-      <button type="submit">Garder la clé</button>
-    </form>`}
-  </section>
-
-  <section class="carte" data-sec="a-annee">
-    <h2>${titre("Le calendrier funèbre", "année travaillée", "L'année choisie ici sert aux blocs du dessous (décès, joueurs et listes). Nouvelle année : crée l'année suivante avec les mêmes règles.")}</h2>
-    <div class="barre">${puces("p-annee-admin", annees.map(a => [a, String(a)]), anneeAdmin)}
-      <button type="button" data-act="nouvelle-annee">+ Nouvelle année ${Math.max(...d.editions.map(e => e.annee)) + 1}</button></div>
-    <p class="sous">${esc((d.epoques.find(e => e.id === ed.epoque) || {}).libelle || ed.epoque)} : ${esc((d.epoques.find(e => e.id === ed.epoque) || {}).bareme || "")}. ${(d.epoques.find(e => e.id === ed.epoque) || {}).noms_par_liste || ""} nominés.</p>
-  </section>
-
   ${blocDecesAdmin(d, ed)}
-  ${blocListesAdmin(d, ed)}`;
+  ${blocListesAdmin(d, ed)}
+  ${blocAnneeAdmin(d)}
+  ${blocReglagesAdmin(jeton, publi, nbModifs)}
+  ${blocAideAdmin(prochaineAnnee(d))}`;
 }
 
 function blocDecesAdmin(d, ed) {
   const a = ed.annee, nomin = M.nominations(ed);
-  const morts = d.deces.filter(x => x.date.startsWith(String(a)));
+  const morts = d.deces.filter(x => x.date.startsWith(String(a))).slice().reverse();
   const dejaMorts = new Set(d.deces.map(x => x.id));
   const vivants = Object.entries(ed.personnalites).filter(([id]) => !dejaMorts.has(id))
     .map(([, p]) => p.nom).sort((x, y) => x.localeCompare(y, "fr"));
   const parDefaut = AUJ.startsWith(String(a)) ? AUJ : "";
-  return `<section class="carte" data-sec="a-deces">
-    <h2>${titre("Signer un certificat de décès", `déclarer un décès ${a}`, "Tape quelques lettres du nom et choisis la personne : la page dit qui l'avait nommée et ce que ça rapporte. Date : celle de sa page Wikipédia. Erreur : bouton Retirer sur la ligne du décès.")}</h2>
-    ${Object.keys(ed.personnalites).length ? `<form data-form="deces" class="formulaire" autocomplete="off">
-      <label>Personnalité <input name="nom" list="dl-vivants" required placeholder="taper quelques lettres"></label>
+  const montres = tousDeces ? morts : morts.slice(0, 5);
+  return `<section class="carte">
+    <h2 class="fonction">Déclarer un décès en ${a} <span class="jeu">Signer un certificat de décès</span></h2>
+    ${Object.keys(ed.personnalites).length ? `<form data-form="deces" class="recherche" autocomplete="off">
+      <label class="sous" for="a-deces-nom">Qui est mort ? Tape quelques lettres du nom et choisis dans la liste (${vivants.length} personnes nommées en ${a} encore en vie).</label>
+      <input id="a-deces-nom" class="champ-grand" name="nom" list="dl-vivants" required>
       <datalist id="dl-vivants">${vivants.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-      <label>Date du décès <input type="date" name="date" min="${a}-01-01" max="${a}-12-31" value="${parDefaut}" required></label>
-      <label class="large">Source (lien, facultatif) <input type="url" name="source" placeholder="https://fr.wikipedia.org/wiki/..."></label>
-      <button type="submit" class="principal">Ajouter le décès</button>
-    </form>
-    <p class="sous" id="a-deces-info">Choisis une personne parmi les ${vivants.length} nommées encore en vie : la page dit qui l'avait nommée et ce que ça rapporte.</p>`
-      : `<p>Aucune liste saisie pour ${a} : saisis d'abord les listes des joueurs (plus bas).</p>`}
+      <div id="a-deces-info" aria-live="polite"></div>
+      <div class="ligne-champs">
+        <label>Date du décès (celle de Wikipédia) <input type="date" name="date" min="${a}-01-01" max="${a}-12-31" value="${parDefaut}" required></label>
+        <label class="large">Source (lien, facultatif) <input type="url" name="source" placeholder="https://fr.wikipedia.org/wiki/..."></label>
+        <button type="submit" class="principal gros">Ajouter le décès</button>
+      </div>
+    </form>` : `<p>Aucune liste saisie pour ${a} : commence par les listes des joueurs (blocs « Joueurs et listes » ou « Préparer l'année »).</p>`}
+  </section>
+
+  <section class="carte">
+    <h2 class="fonction">Décès déclarés en ${a} <span class="compte">${morts.length}</span> <span class="jeu">les plus récents d'abord</span></h2>
     <div class="defil"><table>
       <thead><tr><th class="num">Date</th><th>Personnalité</th><th>Nommée par</th><th class="num">Valeur</th><th></th></tr></thead>
-      <tbody>${morts.slice().reverse().map(x => {
+      <tbody>${montres.map(x => {
         const qui = ed.participants.filter(p => p.liste.includes(x.id)).map(p => p.joueurs[0]);
         return `<tr><td class="num">${dateFr(x.date)}</td><td>${esc(x.nom)}${x.source ? ` <a href="${esc(x.source)}" target="_blank" rel="noopener">source</a>` : ""}</td>
           <td>${qui.length ? qui.map(esc).join(", ") : `<span class="badge alerte">plus dans aucune liste</span>`}</td>
           <td class="num">${qui.length ? pts(M.bareme(ed.epoque, nomin[x.id])) : ""}</td>
-          <td><button type="button" class="petit" data-act="retirer-deces" data-id="${esc(x.id)}">Retirer</button></td></tr>`; }).join("") ||
+          <td class="fin"><button type="button" class="discret danger" data-act="retirer-deces" data-id="${esc(x.id)}" aria-label="Retirer le décès de ${esc(x.nom)}">retirer</button></td></tr>`; }).join("") ||
         `<tr><td colspan="5" class="vide">Aucun décès en ${a}.</td></tr>`}</tbody>
     </table></div>
+    ${morts.length > 5 ? `<button type="button" class="plus" data-act="tous-deces">${tousDeces ? "Ne montrer que les 5 derniers" : `Voir les ${morts.length - 5} autres décès`}</button>` : ""}
   </section>`;
 }
 
 function blocListesAdmin(d, ed) {
   const a = ed.annee, regle = REGLES_LISTE[ed.epoque] || {};
   const et = M.etatAnnee(d, a);
+  const ep = d.epoques.find(e => e.id === ed.epoque) || {};
   const inscrits = new Set(ed.participants.map(p => p.joueurs[0]));
   const autres = d.joueurs.filter(j => !inscrits.has(j));
   const prec = d.editions.filter(e => e.annee < a && e.participants.length).pop();
-  const lignes = ed.participants.slice().sort((x, y) => x.joueurs[0].localeCompare(y.joueurs[0], "fr")).map(p => {
-    const j = p.joueurs[0], l = et.principal.find(x => x.joueur === j);
-    const ok = !regle.noms || p.liste.length === regle.noms;
-    return `<tr${j === joueurEdite ? ' class="choisi"' : ""}><td>${esc(j)}</td>
-      <td class="num">${p.liste.length}${regle.noms ? " / " + regle.noms : ""} ${ok ? "" : `<span class="badge alerte">incomplète</span>`}</td>
-      <td class="num">${l && l.ageMoyen != null ? nb(l.ageMoyen) : ""}</td><td class="num">${l ? nb(l.points) : 0}</td>
-      <td class="actions"><button type="button" class="petit" data-act="ouvrir-liste" data-j="${esc(j)}">${p.liste.length ? "Modifier la liste" : "Saisir la liste"}</button>
-        <button type="button" class="petit" data-act="retirer-joueur" data-j="${esc(j)}">Retirer</button></td></tr>`;
+  const complete = p => !regle.noms || p.liste.length === regle.noms;
+  const incompletes = ed.participants.filter(p => !complete(p)).length;
+  const tuiles = ed.participants.slice().sort((x, y) => x.joueurs[0].localeCompare(y.joueurs[0], "fr")).map(p => {
+    const j = p.joueurs[0], l = et.principal.find(x => x.joueur === j), points = l ? l.points : 0;
+    return `<button type="button" class="tuile-joueur${complete(p) ? "" : " incomplete"}${j === joueurEdite ? " choisi" : ""}" data-act="ouvrir-liste" data-j="${esc(j)}" aria-pressed="${j === joueurEdite}">
+      <span class="qui">${esc(j)}</span><span class="det">${p.liste.length}${regle.noms ? " / " + regle.noms : ""}${complete(p) ? "" : " ⚠"} · ${nb(points)} pt${points > 1 ? "s" : ""}</span></button>`;
   }).join("");
 
   let editeur = "";
   if (joueurEdite && inscrits.has(joueurEdite)) {
     editeur = `<div class="editeur" id="editeur">
-      <h3>Liste ${a} de ${esc(joueurEdite)}</h3>
+      <div class="entete-bloc"><h3>Liste ${a} de ${esc(joueurEdite)}</h3><span class="pousse"></span>
+        <button type="button" class="discret danger" data-act="retirer-joueur" data-j="${esc(joueurEdite)}">retirer ${esc(joueurEdite)} de ${a}</button></div>
       <p class="sous">Une personne par ligne : <b>nom ; pays ; âge au 1er janvier ${a}</b>. On peut aussi coller trois colonnes copiées depuis Excel.</p>
       <textarea id="a-texte-liste" rows="16" spellcheck="false" placeholder="Edgar Morin ; FRA ; 104">${esc(texteEdite)}</textarea>
       <div id="a-analyse">${htmlAnalyse(analyserListe(texteEdite, ed, joueurEdite), ed)}</div>
@@ -304,19 +263,99 @@ function blocListesAdmin(d, ed) {
         <button type="button" data-act="fermer-liste">Fermer sans enregistrer</button></div>
     </div>`;
   }
+  const formJoueur = ajoutJoueurOuvert || !ed.participants.length;
 
-  return `<section class="carte" data-sec="a-listes">
-    <h2>${titre("Fossoyeurs et listes noires", `joueurs et listes ${a} : ${ed.participants.length} joueur${ed.participants.length > 1 ? "s" : ""}`, "Inscrire ou retirer un joueur, saisir ou corriger une liste à la main (une personne par ligne : nom ; pays ; âge). Pour tout saisir d'un coup, passer par le tableur Excel.")}</h2>
-    ${ed.participants.length ? `<div class="defil"><table>
-      <thead><tr><th>Joueur</th><th class="num">Noms</th><th class="num">Âge moy.</th><th class="num">Points</th><th></th></tr></thead>
-      <tbody>${lignes}</tbody></table></div>` : `<p>Personne n'est encore inscrit pour ${a}.</p>`}
-    ${!ed.participants.length && prec ? `<p><button type="button" data-act="reprendre" data-a="${prec.annee}">Inscrire les ${prec.participants.length} joueurs de ${prec.annee}</button></p>` : ""}
-    <form data-form="joueur" class="formulaire" autocomplete="off">
-      <label>Ajouter un joueur <input name="nom" list="dl-joueurs" required placeholder="prénom (ancien ou nouveau)"></label>
+  return `<section class="carte">
+    <div class="entete-bloc">
+      <h2 class="fonction">Joueurs et listes ${a} <span class="compte">${ed.participants.length} joueur${ed.participants.length > 1 ? "s" : ""}</span> <span class="jeu">Fossoyeurs et listes noires</span></h2>
+      <span class="pousse"></span>
+      ${ed.participants.length ? `<button type="button" data-act="ajout-joueur" aria-expanded="${formJoueur}">+ Ajouter un joueur</button>` : ""}
+    </div>
+    ${formJoueur ? `<form data-form="joueur" class="formulaire" autocomplete="off">
+      <label>Prénom du joueur <input name="nom" list="dl-joueurs" required placeholder="ancien ou nouveau joueur"></label>
       <datalist id="dl-joueurs">${autres.map(j => `<option value="${esc(j)}">`).join("")}</datalist>
-      <button type="submit">Ajouter</button>
-    </form>
+      <button type="submit" class="principal">Inscrire en ${a}</button>
+    </form>` : ""}
+    ${ed.participants.length ? `<p class="sous">Clique sur un joueur pour voir ou corriger sa liste. ${incompletes ? `<b>${incompletes} liste${incompletes > 1 ? "s" : ""} incomplète${incompletes > 1 ? "s" : ""}</b> (⚠).` : regle.noms ? `Toutes les listes sont complètes (${regle.noms} noms).` : ""}</p>
+      <div class="tuiles-joueurs">${tuiles}</div>`
+      : `<p>Personne n'est encore inscrit pour ${a}.</p>${prec ? `<p><button type="button" class="principal" data-act="reprendre" data-a="${prec.annee}">Inscrire les ${prec.participants.length} joueurs de ${prec.annee}</button></p>` : ""}`}
+    <p class="sous">Règles ${a} : ${esc(ep.libelle || ed.epoque)} : ${esc(ep.bareme || "")}.${ep.noms_par_liste ? ` ${ep.noms_par_liste} nominés par liste.` : ""}</p>
     ${editeur}
+  </section>`;
+}
+
+function blocAnneeAdmin(d) {
+  const prochaine = prochaineAnnee(d), maxi = Math.max(...d.editions.map(e => e.annee));
+  const derniere = d.editions.filter(e => e.participants.length && e.annee <= prochaine).pop() || d.editions[d.editions.length - 1];
+  const n = (REGLES_LISTE[derniere.epoque] || {}).noms || 15;
+  return `<section class="carte" data-sec="a-tableur">
+    <h2 class="fonction">Préparer l'année ${prochaine} <span class="jeu">Le registre des inhumations · une fois par an, en janvier</span></h2>
+    <div class="etapes">
+      <div class="etape"><span class="num">1</span><b>Télécharger le tableur</b><p>Les joueurs de ${derniere.annee} y sont déjà écrits, ${n} lignes chacun.</p>
+        <button type="button" class="principal" data-act="modele-tableur" data-a="${prochaine}">📄 listes_${prochaine}.xlsx</button></div>
+      <div class="etape"><span class="num">2</span><b>Le remplir dans Excel</b><p>Personnalité, Pays (FRA, USA...) et Âge au 1er janvier, sans toucher à la ligne des titres. Nouveau joueur : son prénom dans la colonne Joueur, en bas. Joueur qui arrête : ses lignes vides.</p></div>
+      <div class="etape"><span class="num">3</span><b>L'importer ici</b><p>La page crée l'année ${prochaine} si besoin et montre ce qui est à vérifier avant d'enregistrer. On peut réimporter autant de fois qu'on veut.</p>
+        <button type="button" class="principal" data-act="importer-tableur">📥 Importer le tableur rempli</button></div>
+    </div>
+    <input type="file" id="a-fichier-tableur" accept=".xlsx,.csv" hidden>
+    <p class="sous">Autres possibilités :
+      <button type="button" class="discret" data-act="modele-tableur" data-a="${anneeAdmin}">tableur ${anneeAdmin} avec ce qui est déjà saisi</button> ·
+      <button type="button" class="discret" data-act="nouvelle-annee">créer l'année ${maxi + 1} sans tableur</button></p>
+  </section>`;
+}
+
+function blocReglagesAdmin(jeton, publi, nbModifs) {
+  return `<section class="carte" data-sec="a-reglages">
+    <h2 class="fonction">Réglages et secours <span class="jeu">clé, annulation, sauvegarde</span></h2>
+    <h3>🗝️ La clé du caveau</h3>
+    ${jeton ? `<p class="sous">Clé en place dans ce navigateur : tu peux publier. <button type="button" class="discret danger" data-act="oublier-jeton">retirer la clé de ce navigateur</button></p>`
+      : `<form data-form="jeton" class="formulaire" autocomplete="off">
+      <label class="large">Clé donnée par Quentin (jeton GitHub), à coller une seule fois <input type="password" id="a-jeton" name="jeton" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></label>
+      <button type="submit" class="principal">Garder la clé</button>
+    </form>`}
+    <h3>↩️ Annuler la dernière publication</h3>
+    ${publi ? `<p class="sous">Dernière publication depuis ce navigateur : ${jourFr(publi.date)} à ${heureFr(publi.date)} (${publi.journal.length} modification${publi.journal.length > 1 ? "s" : ""}). L'annuler remet la version d'avant en ligne, et ses modifications reviennent dans le brouillon pour être corrigées.</p>
+      <p><button type="button" data-act="annuler-publication"${jeton && !nbModifs && !travailEnCours ? "" : " disabled"}>Annuler la publication de ${heureFr(publi.date)}</button>
+      ${nbModifs ? `<span class="sous">Publie ou abandonne d'abord le brouillon en cours.</span>` : ""}</p>`
+      : `<p class="sous">Aucune publication faite depuis ce navigateur.</p>`}
+    <h3>💾 Sauvegarde technique</h3>
+    <p class="sous">Le fichier de données de la page (.json), pas un tableur. Utile seulement si Quentin te le demande.
+      <button type="button" class="petit" data-act="telecharger">Télécharger deathlist.json</button></p>
+  </section>`;
+}
+
+function blocAideAdmin(prochaine) {
+  return `<section class="carte aide" data-sec="a-aide">
+    <h2 class="fonction">Mode d'emploi complet <span class="jeu">Le manuel du croque-mort</span></h2>
+    <h3>La barre du haut</h3>
+    <ul>
+      <li>« Année » : l'année sur laquelle tu travailles (décès, joueurs et listes).</li>
+      <li>Tout ce que tu fais reste dans un brouillon, dans ce navigateur, sur cet ordinateur (même si tu fermes la page). La barre dit combien de modifications attendent ; « voir lesquelles » les liste.</li>
+      <li>« Aperçu dans les onglets » : regarde le Suivi mortuaire et les fiches comme les joueurs les verront.</li>
+      <li>« Publier » : envoie le brouillon en ligne ; les joueurs voient la mise à jour au bout de 1 à 2 minutes. Recharge la page après ce délai avant de continuer.</li>
+    </ul>
+    <h3>Pendant l'année : les décès</h3>
+    <ol>
+      <li>« Déclarer un décès » : tape quelques lettres du nom, choisis la personne. La page dit qui l'avait nommée et ce que ça rapporte.</li>
+      <li>Mets la date du décès (référence : sa page Wikipédia) et, si tu veux, le lien de la source, puis « Ajouter le décès » : points, classements et courbes se recalculent tout seuls.</li>
+      <li>Erreur : « retirer » au bout de la ligne, dans « Décès déclarés ».</li>
+    </ol>
+    <h3>En début d'année : les listes</h3>
+    <ol>
+      <li>Bloc « Préparer l'année ${prochaine} » : télécharge le tableur, remplis-le dans Excel, importe-le. Un nom en double bloque l'import : corrige le tableur et recommence.</li>
+      <li>Sans tableur : « Joueurs et listes », « + Ajouter un joueur », puis clique sur le joueur pour saisir sa liste (une personne par ligne : nom ; pays ; âge).</li>
+    </ol>
+    <h3>Si besoin : réglages et secours</h3>
+    <ul>
+      <li>La première fois sur un ordinateur : colle la clé donnée par Quentin. Elle reste dans ce navigateur.</li>
+      <li>Erreur publiée : « Annuler la dernière publication » remet la version d'avant en ligne, et tes modifications reviennent dans le brouillon.</li>
+    </ul>
+    <h3>Rappels</h3>
+    <ul>
+      <li>Points (depuis 2024) : 2 points si la personne n'est que dans une liste, 1,5 si elle est dans deux, 1 si elle est dans trois ou plus. Égalité : nombre de décès, puis moyenne d'âge la plus basse.</li>
+      <li>Change d'ordinateur ou de navigateur seulement après avoir publié : le brouillon ne suit pas.</li>
+      <li>Un souci, un doute : préviens Quentin avant de publier.</li>
+    </ul>
   </section>`;
 }
 
@@ -325,7 +364,12 @@ function rendreAdmin(message, genre) {
   const y = window.scrollY;
   document.getElementById("contenu").innerHTML = vueAdmin();
   appliquerReplis();
-  brancherPuces("p-annee-admin", v => { anneeAdmin = Number(v); joueurEdite = null; rendreAdmin(); });
+  // Sans clé, les réglages restent ouverts : c'est là qu'on la colle.
+  const reglages = document.querySelector('[data-sec="a-reglages"]');
+  if (!lireJeton() && reglages) { reglages.classList.remove("replie"); reglages.querySelector(":scope > h2").setAttribute("aria-expanded", "true"); }
+  // La barre du brouillon se colle juste sous l'en-tête du site (lui-même collé en haut).
+  const entete = document.querySelector(".entete");
+  if (entete) document.documentElement.style.setProperty("--haut-entete", entete.offsetHeight + "px");
   if (message) document.getElementById("a-message").innerHTML = `<section class="bandeau ${genre === "ok" ? "info" : "att"}">${esc(message)}</section>`;
   window.scrollTo(0, y);
 }
@@ -418,7 +462,17 @@ const ACTIONS = {
   abandonner() {
     if (!confirm("Abandonner toutes les modifications du brouillon ? On revient à la version publiée.")) return;
     try { localStorage.removeItem(CLE_BROUILLON); } catch (e) { /* rien */ }
-    B = null; joueurEdite = null; regler(false); installer(PUBLIE); rendreAdmin();
+    B = null; joueurEdite = null; journalOuvert = false; regler(false); installer(PUBLIE); rendreAdmin();
+  },
+  "voir-journal"() { journalOuvert = !journalOuvert; rendreAdmin(); },
+  "tous-deces"() { tousDeces = !tousDeces; rendreAdmin(); },
+  "ajout-joueur"() {
+    ajoutJoueurOuvert = !ajoutJoueurOuvert; rendreAdmin();
+    const champ = document.querySelector('form[data-form="joueur"] input'); if (champ) champ.focus();
+  },
+  "aller-cle"() {
+    const champ = document.getElementById("a-jeton");
+    if (champ) { champ.scrollIntoView({ behavior: "smooth", block: "center" }); champ.focus({ preventScroll: true }); }
   },
   publier() { publier(); },
   "annuler-publication"() { annulerPublication(); },
@@ -481,7 +535,7 @@ function occuper(texte) { travailEnCours = texte; rendreAdmin(); }
 async function publier() {
   const b = brouillon(), n = b.journal.length;
   if (!n || travailEnCours) return;
-  if (!lireJeton()) { alert("Colle d'abord la clé (bloc « Les cendres encore chaudes »)."); return; }
+  if (!lireJeton()) { alert("Colle d'abord la clé (bloc « Réglages et secours », en bas de la page)."); return; }
   if (!confirm(`Publier ${n} modification${n > 1 ? "s" : ""} ? Les joueurs verront la mise à jour dans 1 à 2 minutes.` + avertissementLocal())) return;
   occuper("Publication en cours...");
   try {
@@ -499,7 +553,7 @@ async function publier() {
         date: new Date().toISOString(), journal: b.journal, empreinte: empreinte(d) }));
       localStorage.removeItem(CLE_BROUILLON);
     } catch (e) { /* mémoire refusée : l'annulation ne sera pas proposée */ }
-    PUBLIE = d; B = null; joueurEdite = null; regler(false); travailEnCours = "";
+    PUBLIE = d; B = null; joueurEdite = null; journalOuvert = false; regler(false); travailEnCours = "";
     installer(PUBLIE);
     rendreAdmin(`Publié ! Les joueurs verront la mise à jour dans 1 à 2 minutes. Recharge la page après ce délai avant de faire d'autres modifications.`, "ok");
   } catch (e) {
@@ -640,6 +694,7 @@ function ajouterJoueur(f) {
   const nom = connu || saisi;
   if (ed.participants.some(p => p.joueurs[0] === nom)) { alert(`${nom} est déjà inscrit en ${anneeAdmin}.`); return; }
   if (!connu && !confirm(`${nom} n'a jamais joué : l'ajouter comme nouveau joueur ?`)) return;
+  ajoutJoueurOuvert = false;
   modifier(`${anneeAdmin} : ${nom} inscrit${connu ? "" : " (nouveau joueur)"}`, dd => edB(dd).participants.push({ joueurs: [nom], points: 0, deces: 0, liste: [] }));
 }
 
@@ -652,6 +707,11 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "a-fichier-tableur" && ev.target.files[0]) {
     const f = ev.target.files[0]; ev.target.value = "";
     importerTableur(f);
+    return;
+  }
+  if (ev.target.id === "a-annee") {
+    anneeAdmin = Number(ev.target.value); joueurEdite = null; tousDeces = false; ajoutJoueurOuvert = false;
+    rendreAdmin();
     return;
   }
   if (ev.target.matches && ev.target.matches('input[data-act="apercu"]')) {
@@ -676,10 +736,12 @@ document.addEventListener("input", ev => {
     const ed = edB(brouillon().donnees), s = ev.target.value.trim();
     const e = Object.entries(ed.personnalites).find(([id, p]) => p.nom === s || id === slugJs(s));
     const info = document.getElementById("a-deces-info");
-    if (!e) { info.textContent = s ? "Pas encore reconnu : continue à taper ou choisis dans la liste." : ""; return; }
+    if (!e) { info.innerHTML = s ? `<p class="sous">Pas encore reconnu : continue à taper ou choisis dans la liste.</p>` : ""; return; }
     const deja = brouillon().donnees.deces.find(x => x.id === e[0]);
-    if (deja) { info.textContent = `${e[1].nom} est déjà déclaré(e) mort(e) le ${dateFr(deja.date)}.`; return; }
+    if (deja) { info.innerHTML = `<div class="bandeau att">${esc(e[1].nom)} est déjà déclaré(e) mort(e) le ${dateFr(deja.date)}.</div>`; return; }
     const qui = ed.participants.filter(p => p.liste.includes(e[0])).map(p => p.joueurs[0]);
-    info.textContent = `${e[1].nom}${e[1].age != null ? ", " + e[1].age + " ans au 1er janvier" : ""} : nommée par ${qui.join(", ")} ; ${pts(M.bareme(ed.epoque, qui.length))} pour ${qui.length > 1 ? "chacun" : "ce joueur"}.`;
+    const details = [e[1].pays, e[1].age != null ? e[1].age + " ans au 1er janvier" : "", "nommée par " + qui.map(q => `<b>${esc(q)}</b>`).join(", ")];
+    info.innerHTML = `<div class="reconnu"><div><div class="nom">${esc(e[1].nom)}</div><div class="sous">${details.filter(Boolean).map(t => t.includes("<b>") ? t : esc(t)).join(" · ")}</div></div>
+      <div class="gain">${pts(M.bareme(ed.epoque, qui.length))}<small>${qui.length > 1 ? "pour chacun" : "pour ce joueur"}</small></div></div>`;
   }
 });

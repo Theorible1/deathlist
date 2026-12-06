@@ -436,10 +436,10 @@ function blocGlobal() {
     <h2>${titre("Le grand ossuaire", "total de toutes les années, année en cours comprise",
       "Les points ne se comparent pas d'une époque à l'autre (barèmes et longueur des listes différents) : ce total additionne des choses différentes. Victoires et podiums : années terminées seulement.")}</h2>
     <div class="tel-seul">${podium(g.map(c => ({ ...c, nom: c.joueur })), c => pts(c.points))}
-      <ol class="ossuaire-tel">${g.map(c => `<li><span class="rg">${c.rang}</span><span class="nom">${esc(c.joueur)}</span><b class="total">${nb(c.points)}<small> pts</small></b>
-        <span class="stats">${[[c.participations, "sais."], [c.deces, "déc."], [c.victoires, "vict."], [c.podiums, "pod."]].map(([v, l]) =>
-          `<span${v ? "" : ` class="zero"`}><b>${v}</b> ${l}</span>`).join("")}</span></li>`).join("")}</ol>
-      <p class="sous legende">sais. : saisons jouées · déc. : décès · vict. : victoires · pod. : podiums (années terminées)</p></div>
+      <ol class="ossuaire-tel">${g.map(c => `<li><details name="ossuaire"><summary><span class="rg">${c.rang}</span><span class="nom">${esc(c.joueur)}</span><b class="total">${nb(c.points)}<small> pts</small></b></summary>
+        <div class="detail">${[[c.participations, "saison", "saisons"], [c.deces, "décès", "décès"], [c.victoires, "victoire", "victoires"], [c.podiums, "podium", "podiums"]].map(([v, un, plusieurs]) =>
+          `<span${v ? "" : ` class="zero"`}><b>${v}</b> ${v > 1 ? plusieurs : un}</span>`).join("")}</div></details></li>`).join("")}</ol>
+      <p class="sous legende">Touche un nom pour voir son détail. Victoires et podiums : années terminées seulement.</p></div>
     <div class="defil pc-seul"><table>
       <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Points</th><th class="num">Participations</th><th class="num">Décès</th><th class="num">Victoires</th><th class="num">Podiums</th></tr></thead>
       <tbody>${g.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c.points, maxP)}</td>

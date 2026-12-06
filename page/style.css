@@ -174,8 +174,47 @@ svg.mini .cible-mini:hover{fill:color-mix(in srgb,var(--accent) 35%,transparent)
 
 /* Téléphone (sous 560 px), choix de Quentin du 03/12/2026 (maquettes A et C mélangées) : rien ne change sur PC.
    En-tête pour toutes les pages ; le reste pour Suivi mortuaire et Archives seulement (body[data-onglet], app.js). */
-.barre .pas,.bascule,.voir-tout,.glisse{display:none}
+.barre .pas,.bascule,.voir-tout,.glisse,.sur-tel,.bref,.tel-seul{display:none}
 @media (max-width:560px){
+  .sur-tel{display:inline}.sur-pc{display:none}
+  .tel-seul{display:block}.pc-seul{display:none}
+
+  /* Suivi mortuaire, choix de Quentin du 06/12/2026 (maquette C, classement de la A) : un panneau « en bref » à la place
+     des 4 tuiles, « Croque-mort en chef » sur la carte du 1er, classement sans barres qui tient sans glisser */
+  :is([data-onglet=global],[data-onglet=joueur]) .kpis{display:none}
+  .bref{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--rayon);box-shadow:var(--ombre);padding:12px 14px}
+  .bref .lib{color:var(--ink-2);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .bref .note{color:var(--ink-2);font-size:12.5px}
+  .bref-haut{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--grid)}
+  .bref-haut>div{display:flex;flex-direction:column;min-width:0}
+  .bref-haut>div+div{border-left:1px solid var(--grid);padding-left:12px}
+  .bref .gros{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .bref .gros small{font-size:14px;color:var(--ink-2);font-weight:600}
+  .bref .jauge{display:block;height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:5px}
+  .bref .jauge>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .bref-bas{padding-top:9px;font-size:15px;line-height:1.35}
+  .bref-bas .lib{display:block;margin-bottom:1px}
+  .bref-bas b{font-weight:700}
+  .podium.vedette .marche.r1.avec-titre{grid-template-rows:auto auto auto}
+  .podium.vedette .marche.r1.avec-titre .med{grid-row:1/4}
+  .titre1.sur-tel{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);align-self:end}
+  .podium.vedette .marche.r1.avec-titre .qui{align-self:center}
+  [data-sec=classement] .piste{display:none}
+  [data-sec=classement] .barre-val{justify-content:center}
+  [data-sec=classement] .barre-val .v{min-width:0;text-align:center}
+  [data-sec=classement] :is(th,td){white-space:nowrap}
+  /* Colonnes du classement (06/12/2026) : # étroit, Joueur prend la place, chiffres centrés sous leur titre */
+  [data-sec=classement] table{table-layout:fixed;width:100%}
+  [data-sec=classement] :is(th,td):nth-child(1){width:30px;text-align:center}
+  [data-sec=classement] :is(th,td):nth-child(n+3){width:15%;text-align:center}
+  [data-sec=classement] :is(th,td):nth-child(6){width:12%}
+  [data-sec=classement] td:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  /* Tableau de chasse : # centré, le nombre de décès juste sous son titre, la barre à sa suite */
+  [data-sec=annexe] table{table-layout:fixed;width:100%}
+  [data-sec=annexe] :is(th,td):nth-child(1){width:30px;text-align:center}
+  [data-sec=annexe] :is(th,td):nth-child(2){width:38%}
+  [data-sec=annexe] th:nth-child(3){text-align:left}
+  [data-sec=annexe] .barre-val .v{min-width:14px;text-align:left}
   /* En-tête : logo et thème sur une ligne, les onglets sur une seule ligne qui glisse */
   .entete-in{gap:6px 10px}
   .entete .droite{order:2;margin-left:auto}
@@ -187,15 +226,32 @@ svg.mini .cible-mini:hover{fill:color-mix(in srgb,var(--accent) 35%,transparent)
   nav.menu a{white-space:nowrap;flex:none}
 
   /* Titres de bloc : le titre, le « i » à droite, l'explication en dessous */
-  :is([data-onglet=global],[data-onglet=archives]) .carte>h2{flex-wrap:wrap;row-gap:2px}
-  :is([data-onglet=global],[data-onglet=archives]) .carte>h2 .info{order:2;margin-left:auto}
-  :is([data-onglet=global],[data-onglet=archives]) .carte>h2 .glose{order:3;flex-basis:100%;padding-left:24px;text-transform:none;letter-spacing:0;font-size:12px}
-  :is([data-onglet=global],[data-onglet=archives]) .carte{padding:14px 12px}
+  :is([data-onglet=global],[data-onglet=archives],[data-onglet=joueur]) .carte>h2{flex-wrap:wrap;row-gap:2px}
+  :is([data-onglet=global],[data-onglet=archives],[data-onglet=joueur]) .carte>h2 .info{order:2;margin-left:auto}
+  :is([data-onglet=global],[data-onglet=archives],[data-onglet=joueur]) .carte>h2 .glose{order:3;flex-basis:100%;padding-left:24px;text-transform:none;letter-spacing:0;font-size:12px}
+  :is([data-onglet=global],[data-onglet=archives],[data-onglet=joueur]) .carte{padding:14px 12px}
+
+  /* Fiche du fossoyeur, choix de Quentin du 06/12/2026 (maquette D) : panneau « en bref » (règles .bref plus haut),
+     Carrière funèbre resserrée qui tient sans glisser, Liste noire en deux groupes (déjà partis, encore en vie) */
+  .bref-haut .lib+.gros{margin-top:1px}
+  .bref-bas .note{font-size:12.5px}
+  [data-sec=j-parcours] table{table-layout:fixed;width:100%}
+  [data-sec=j-parcours] :is(th,td){padding:6px 4px;text-align:center;white-space:nowrap}
+  [data-sec=j-parcours] :is(th,td):first-child{width:26%;text-align:left;padding-left:2px;white-space:normal}
+  [data-sec=j-parcours] td small{display:block;font-size:11px;color:var(--ink-2);line-height:1.2}
+  [data-sec=j-parcours] tr.en-cours td{background:color-mix(in srgb,var(--accent) 13%,var(--surface))}
+  .liste-tel .groupe{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--border-strong)}
+  .liste-tel .groupe .lib{color:var(--ink-2);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .liste-tel .perso+.groupe{margin-top:14px}
+  .liste-tel .perso{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--grid)}
+  .liste-tel .perso>span:first-child{font-weight:600}
+  .liste-tel .perso b{text-align:right;font-variant-numeric:tabular-nums}
+  .liste-tel .note{grid-column:1/3;font-size:12px;color:var(--ink-2)}
 
   /* Podium : le 1er en vedette sur toute la largeur, les 2e, 3e et 4e côte à côte en dessous, dans l'ordre */
   .podium.vedette{display:flex;flex-wrap:wrap;gap:6px}
   .podium.vedette .marche{flex:1 1 0;order:0;padding:8px 4px}
-  .podium.vedette .marche.r1{flex-basis:100%;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;text-align:left;padding:10px 14px}
+  .podium.vedette .marche.r1{flex-basis:100%;display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:14px;align-items:center;text-align:left;padding:10px 14px}
   .podium.vedette .marche.r1 .med{grid-row:1/3}
   .podium.vedette .marche.r1 .med img{height:76px;margin:0}
   .podium.vedette .marche.r1 .qui{font-size:20px;align-self:end}
@@ -231,13 +287,27 @@ svg.mini .cible-mini:hover{fill:color-mix(in srgb,var(--accent) 35%,transparent)
 
   /* Archives : un classement à la fois (bascule), année et époque choisies avec ◀ ▶ */
   .bascule{display:flex;border:1px solid var(--border-strong);border-radius:99px;padding:3px;background:var(--surface);margin-bottom:12px}
-  .bascule button{flex:1;border:0;border-radius:99px;background:transparent;color:var(--ink-2);font-weight:600;padding:7px 8px}
+  .bascule button{flex:1;border:0;border-radius:99px;background:transparent;color:var(--ink-2);font-weight:600;padding:7px 4px;white-space:nowrap;font-size:clamp(12px,3.7vw,14px)}
   .bascule button.on{background:var(--bouton,var(--accent));color:var(--sur-bouton,#fff)}
   .grille.b0>:nth-child(2),.grille.b1>:nth-child(1){display:none}
   #p-histo,#p-epoque{display:none}
   .barre .pas{display:flex;align-items:center;gap:8px;width:100%}
   .barre .pas b{flex:1;text-align:center;font-size:16px}
   .barre .pas button{width:44px;height:38px;padding:0;font-size:16px}
+
+  /* Flair du charognard (06/12/2026) : époque sur deux lignes, barème dessous, bascule Points | Décès, tableau sans glisser */
+  #p-cle{display:none}
+  #bloc-taux .pas b{line-height:1.2}
+  #bloc-taux .pas b small{display:block;font-size:12.5px;font-weight:500;color:var(--ink-2);margin-top:2px}
+  #bloc-taux .taux-desc{width:100%;margin:0;text-align:center}
+  #bloc-taux .taux-choix{width:100%;margin-top:4px}
+  #bloc-taux .taux-choix .lib{display:block;color:var(--ink-2);font-size:12px;font-weight:600;margin:0 0 4px 4px}
+  #bloc-taux .bascule{margin-bottom:0}
+  #bloc-taux .bascule button.on{font-weight:750}
+  #bloc-taux th small{display:block;font-size:10px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-2)}
+  #bloc-taux :is(th,td):nth-child(4){text-align:center}
+  #bloc-taux .barre-val{gap:6px}
+  #bloc-taux .barre-val .v{min-width:34px}
 }
 
 /* onglet Administration */

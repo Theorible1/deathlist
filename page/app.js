@@ -23,19 +23,24 @@ let PUBLIE, D, H, AUJ, ANNEE, EV; // PUBLIE : version publiée ; D : données af
 // Podium « qui glisse » (choix de Quentin) : les marches se remplissent dans l'ordre des rangs réels jusqu'au 4e ;
 // à égalité, les joueurs partagent une marche et la suivante prend le rang d'après (1er, 2e ex aequo, puis 4e sur
 // la 3e marche). L'étiquette et l'image (numérotée) suivent le vrai rang ; une marche sans personne n'est pas affichée.
-function podium(lignes, valeur) {
+// titre1 (facultatif) : étiquette de la carte du 1er, montrée sur téléphone seulement (ex. « Croque-mort en chef »).
+function podium(lignes, valeur, titre1) {
   const rangs = [...new Set(lignes.map(l => l.rang))].filter(r => r <= 4).sort((a, b) => a - b);
   if (!rangs.length) return "";
   const marches = rangs.map(r => lignes.filter(l => l.rang === r));
   // « vedette » : sur téléphone, le 1er sur toute la largeur et les suivants côte à côte dessous (style.css)
   return `<div class="podium vedette" style="grid-template-columns:repeat(${marches.length},minmax(0,1fr))">${marches.map((ls, i) => {
     const r = ls[0].rang;
-    return `<div class="marche r${i + 1}">
+    return `<div class="marche r${i + 1}${i === 0 && titre1 ? " avec-titre" : ""}">
       <div class="med"><img src="images/podium_${r}.webp" alt="${MEDAILLES[r - 1]}" width="240" height="200" loading="lazy"></div>
+      ${i === 0 && titre1 ? `<div class="titre1 sur-tel">${esc(titre1)}</div>` : ""}
       <div class="qui">${ls.map(l => esc(l.nom)).join(", ")}</div>
       <div class="combien"><span class="rg">${r}${r === 1 ? "er" : "e"}${ls.length > 1 ? " ex aequo" : ""}</span><span class="sep"> · </span><span class="v">${valeur(ls[0])}</span></div></div>`;
   }).join("")}</div>`;
 }
+
+// Texte différent sur PC et sur téléphone (style.css, sous 560 px)
+function pcTel(pc, tel) { return `<span class="sur-pc">${pc}</span><span class="sur-tel">${tel}</span>`; }
 
 function barre(v, max) {
   const pc = max > 0 ? Math.max(0, v) / max * 100 : 0;
@@ -107,7 +112,7 @@ document.addEventListener("click", ev => {
     v.textContent = decesTout ? "Montrer seulement les 5 derniers" : v.dataset.lib;
     return;
   }
-  const b = ev.target.closest(".bascule button");
+  const b = ev.target.closest(".bascule button[data-b]");
   if (b) {
     vueHisto = Number(b.dataset.b);
     const g = b.parentNode.nextElementSibling;
@@ -244,16 +249,25 @@ function vueGlobale() {
     <div class="tuile-kpi"><span class="lib">Dernier parti</span><span class="val" style="font-size:18px">${dernier ? esc(dernier.nom) : "aucun"}</span><span class="note">${dernier ? dateFr(dernier.date) : ""}</span></div>
     <div class="tuile-kpi"><span class="lib">Fossoyeurs ${ANNEE}</span><span class="val">${et.principal.length}</span><span class="note">listes de ${D.epoques.find(e => e.id === et.epoque).noms_par_liste} noms</span></div>
   </section>
+  <!-- Téléphone seulement (choix de Quentin du 06/12/2026, maquette C) : les tuiles en un panneau, sans le 1er (déjà sur le podium) -->
+  <section class="bref">
+    <div class="bref-haut">
+      <div><b class="gros">${decesAnnee.length}<small> / ${nbNommes}</small></b><span class="lib">macchabées ${ANNEE}</span>
+        <span class="jauge"><i style="width:${nbNommes ? Math.round(decesAnnee.length / nbNommes * 100) : 0}%"></i></span></div>
+      <div><b class="gros">${et.principal.length}</b><span class="lib">fossoyeurs</span><span class="note">listes de ${D.epoques.find(e => e.id === et.epoque).noms_par_liste} noms</span></div>
+    </div>
+    <div class="bref-bas"><span class="lib">Dernier parti</span> <b>${dernier ? esc(dernier.nom) : "aucun"}</b>${dernier ? ` <span class="note">· ${dateFr(dernier.date)}</span>` : ""}</div>
+  </section>
 
   <div class="grille">
     <section class="carte glisse-tab" data-sec="classement">
       <h2>${titre("Classement des fossoyeurs", `classement ${ANNEE}${et.enCours ? ", en cours" : ""}`,
         `Points de l'année. ${D.epoques.find(e => e.id === et.epoque).bareme}. Égalité : nombre de décès, puis moyenne d'âge de la liste la plus basse (âge au 1er janvier). Évol. : places gagnées ou perdues depuis la fin du mois précédent.`)}</h2>
-      ${podium(et.principal, l => pts(l.points))}
+      ${podium(et.principal, l => pts(l.points), "Croque-mort en chef")}
       <div class="defil"><table>
-        <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Points</th><th class="num">Décès</th><th class="num" title="âge moyen de la liste au 1er janvier">Âge moy.</th><th class="centre" title="depuis la fin du mois précédent">Évol.</th></tr></thead>
+        <thead><tr><th class="centre">${pcTel("Rang", "#")}</th><th>Joueur</th><th>${pcTel("Points", "Pts")}</th><th class="num">Décès</th><th class="num" title="âge moyen de la liste au 1er janvier">${pcTel("Âge moy.", "Âge")}</th><th class="centre" title="depuis la fin du mois précédent">${pcTel("Évol.", "Év.")}</th></tr></thead>
         <tbody>${et.principal.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td>${barre(l.points, maxP)}</td>
-          <td class="num">${l.deces}</td><td class="num">${l.ageMoyen != null ? nb(l.ageMoyen) : ""}</td>
+          <td class="num">${l.deces}</td><td class="num">${l.ageMoyen != null ? pcTel(nb(l.ageMoyen), Math.floor(l.ageMoyen)) : ""}</td>
           <td class="centre">${evo(EV.joueurs[l.joueur].ecarts[dernierMois])}</td></tr>`).join("")}</tbody>
       </table></div>
     </section>
@@ -263,7 +277,7 @@ function vueGlobale() {
         "Classement annexe : seul compte le nombre de personnes de la liste qui sont mortes cette année, sans les points.")}</h2>
       ${podium(et.annexe, l => l.deces + " décès")}
       <div class="defil"><table>
-        <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Décès</th></tr></thead>
+        <thead><tr><th class="centre">${pcTel("Rang", "#")}</th><th>Joueur</th><th>Décès</th></tr></thead>
         <tbody>${et.annexe.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td>${barre(l.deces, maxD)}</td></tr>`).join("")}</tbody>
       </table></div>
     </section>
@@ -432,15 +446,23 @@ function blocTaux() {
   const etats = H.filter(e => ep.annees.includes(e.annee));
   const t = M.classementTaux(etats, tauxCle);
   const max = Math.max(...t.map(c => c[tauxCle])) || 1;
+  const quoi = tauxCle === "tauxPoints" ? "Points" : "Décès";
+  // Téléphone (maquette du 06/12/2026) : époque sur deux lignes, barème juste dessous sans le nom de l'époque,
+  // bascule « Points | Décès » à la place des deux pilules, en-têtes courts (« Saisons ») pour un tableau sans glisser.
+  const [, epNom, epAnnees] = ep.libelle.match(/^(.*) \((.*)\)$/) || [, ep.libelle, ""];
   document.getElementById("bloc-taux").innerHTML = `
     <h2>${titre("Le flair du charognard", "taux de réussite par époque",
       `Points (ou décès) divisés par le nombre d'années jouées, époque par époque, car les règles changent d'une époque à l'autre. Pas de minimum de participations : un taux sur une ou deux années dépend beaucoup de l'année jouée.${etats.some(e => e.enCours) ? " L'année en cours est comptée." : ""}`)}</h2>
     <div class="barre">${puces("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
       ${pas("p-epoque", D.epoques.map(e => [e.id, e.libelle]), tauxEpoque)}
-      ${puces("p-cle", [["tauxPoints", "Points par participation"], ["tauxDeces", "Décès par participation"]], tauxCle)}</div>
-    <p class="sous">${esc(descEpoque(ep))}</p>
+      <p class="sous tel-seul taux-desc">${esc(ep.bareme.replace(/^./, c => c.toUpperCase()))}. ${ep.noms_par_liste} nominés.</p>
+      ${puces("p-cle", [["tauxPoints", "Points par participation"], ["tauxDeces", "Décès par participation"]], tauxCle)}
+      <div class="tel-seul taux-choix"><span class="lib" id="lib-taux-cle">Par participation :</span>
+        <div class="bascule" id="p-cle-tel" role="radiogroup" aria-labelledby="lib-taux-cle">${[["tauxPoints", "Points"], ["tauxDeces", "Décès"]].map(([v, l]) =>
+          `<button type="button" role="radio" aria-checked="${v === tauxCle}" data-v="${v}" class="${v === tauxCle ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
+    <p class="sous pc-seul">${esc(descEpoque(ep))}</p>
     <div class="defil"><table>
-      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${tauxCle === "tauxPoints" ? "Points" : "Décès"} par participation</th><th class="num">Participations</th></tr></thead>
+      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${pcTel(`${quoi} par participation`, `${quoi}<small>par participation</small>`)}</th><th class="num">${pcTel("Participations", "Saisons")}</th></tr></thead>
       <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle], max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
     </table></div>
 `;
@@ -448,6 +470,9 @@ function blocTaux() {
   brancherPuces("p-epoque-pas", v => { tauxEpoque = v; blocTaux(); });
   reperesDefil();
   brancherPuces("p-cle", v => { tauxCle = v; blocTaux(); });
+  brancherPuces("p-cle-tel", v => { tauxCle = v; blocTaux(); });
+  const b = document.querySelector("#bloc-taux .pas b");
+  if (b && epAnnees) b.innerHTML = `${esc(epNom)}<small>${esc(epAnnees)}</small>`;
 }
 
 // ───────────── onglet « Suivi par joueur » ─────────────
@@ -467,17 +492,29 @@ function fiche() {
   const finies = parcours.filter(p => !p.enCours);
   const meilleur = finies.length ? Math.min(...finies.map(p => p.rang)) : null;
   const courant = parcours.find(p => p.annee === ANNEE);
+  const couronnes = finies.filter(p => p.rang === 1).length, podiums = finies.filter(p => p.rang <= 3).length;
+  const er = r => r + (r === 1 ? "er" : "e");
   let html = `<section class="kpis">
     <div class="tuile-kpi"><span class="lib">Saisons de chasse</span><span class="val">${parcours.length}</span><span class="note">${parcours.map(p => p.annee).join(", ")}</span></div>
-    <div class="tuile-kpi"><span class="lib">Couronnes mortuaires</span><span class="val">${finies.filter(p => p.rang === 1).length}</span><span class="note">podiums : ${finies.filter(p => p.rang <= 3).length}</span></div>
+    <div class="tuile-kpi"><span class="lib">Couronnes mortuaires</span><span class="val">${couronnes}</span><span class="note">podiums : ${podiums}</span></div>
     <div class="tuile-kpi"><span class="lib">Meilleur rang</span><span class="val">${meilleur != null ? meilleur : "·"}</span><span class="note">années terminées</span></div>
     <div class="tuile-kpi"><span class="lib">${ANNEE}</span><span class="val">${courant ? courant.rang + "<small>" + (courant.rang === 1 ? "er" : "e") + " / " + courant.participants + "</small>" : "·"}</span><span class="note">${courant ? pts(courant.points) : "ne joue pas cette année"}</span></div>
   </section>
+  <!-- Téléphone seulement (choix de Quentin du 06/12/2026, maquette D) : les 4 tuiles en un panneau, comme sur Suivi mortuaire -->
+  <section class="bref">
+    <div class="bref-haut">
+      <div><span class="lib">${ANNEE}</span><b class="gros">${courant ? er(courant.rang) + `<small> / ${courant.participants}</small>` : "·"}</b>
+        <span class="note">${courant ? pts(courant.points) + ", " + courant.deces + " décès" : "ne joue pas cette année"}</span></div>
+      <div><span class="lib">Meilleur rang</span><b class="gros">${meilleur != null ? er(meilleur) : "·"}</b><span class="note">années terminées</span></div>
+    </div>
+    <div class="bref-bas"><b>${parcours.length}</b> saison${parcours.length > 1 ? "s" : ""} de chasse <span class="note">(${parcours[0].annee} à ${parcours[parcours.length - 1].annee})</span>
+      · <b>${couronnes}</b> couronne${couronnes > 1 ? "s" : ""} · <b>${podiums}</b> podium${podiums > 1 ? "s" : ""}</div>
+  </section>
   <section class="carte" data-sec="j-parcours"><h2>${titre("Carrière funèbre", `${esc(j)}, toutes ses années`,
     "Rang, points et décès de chaque année jouée. Rang annexe : rang au tableau de chasse (nombre de décès). Un badge signale une année jouée en liste commune.")}</h2><div class="defil"><table>
-    <thead><tr><th>Année</th><th class="num">Rang</th><th class="num">Points</th><th class="num">Décès</th><th class="num">Rang annexe</th></tr></thead>
-    <tbody>${parcours.map(p => `<tr><td>${p.annee}${p.enCours ? " (en cours)" : ""}${p.nom !== j ? ` <span class="badge neutre">${esc(p.nom)}</span>` : ""}</td>
-      <td class="num">${p.rang} / ${p.participants}</td><td class="num">${nb(p.points)}</td><td class="num">${p.deces}</td><td class="num">${p.rangAnnexe}</td></tr>`).join("")}</tbody>
+    <thead><tr><th>Année</th><th class="num">Rang</th><th class="num">${pcTel("Points", "Pts")}</th><th class="num">Décès</th><th class="num">${pcTel("Rang annexe", "Chasse")}</th></tr></thead>
+    <tbody>${parcours.map(p => `<tr${p.enCours ? ` class="en-cours"` : ""}><td>${p.annee}${p.enCours ? pcTel(" (en cours)", "<small>en cours</small>") : ""}${p.nom !== j ? ` <span class="badge neutre">${esc(p.nom)}</span>` : ""}</td>
+      <td class="num">${pcTel(`${p.rang} / ${p.participants}`, `<b>${p.rang}</b>/${p.participants}`)}</td><td class="num">${nb(p.points)}</td><td class="num">${p.deces}</td><td class="num">${p.rangAnnexe}</td></tr>`).join("")}</tbody>
   </table></div></section>`;
 
   if (M.aJoueDeuxAnneesDeSuite(H, j)) {
@@ -501,13 +538,26 @@ function fiche() {
     const nomin = {}; ed.participants.forEach(p => p.liste.forEach(id => { nomin[id] = (nomin[id] || 0) + 1; }));
     const liste = ed.participants.find(p => p.joueurs[0] === j).liste;
     const morts = M.decesDeLAnnee(D, ANNEE, AUJ);
+    // Téléphone seulement (choix de Quentin du 06/12/2026, maquette D) : « déjà partis » (le plus récent en haut) puis « encore en vie »,
+    // une ligne de deux étages par nom, sans tableau à faire glisser
+    const dateMort = id => morts[id] && morts[id].date;
+    const partis = liste.filter(dateMort).sort((a, b) => dateMort(b).localeCompare(dateMort(a))), vivants = liste.filter(id => !dateMort(id));
+    const details = id => { const p = perso[id]; return [esc(p.pays || ""), p.age != null ? p.age + " ans" : "", nomin[id] + (nomin[id] > 1 ? " listes" : " liste")].filter(Boolean).join(" · "); };
+    const telListe = `<div class="tel-seul liste-tel">
+      <div class="groupe"><span class="lib">Déjà partis · ${partis.length}</span><b>${pts(ligne.points)}</b></div>
+      ${partis.map(id => `<div class="perso"><span class="mort">${esc(perso[id].nom)}</span><b>+${nb(M.bareme(et.epoque, nomin[id]))}</b>
+        <span class="note">☠ ${dateFr(dateMort(id)).replace(/ \d{4}$/, "")} · ${details(id)}</span></div>`).join("") || `<p class="note">Personne pour l'instant.</p>`}
+      <div class="groupe"><span class="lib">Encore en vie · ${vivants.length}</span><span class="note">vaut si mort</span></div>
+      ${vivants.map(id => `<div class="perso"><span>${esc(perso[id].nom)}</span><b>${nb(M.bareme(et.epoque, nomin[id]))}</b>
+        <span class="note">${details(id)}</span></div>`).join("") || `<p class="note">Plus personne.</p>`}
+      <p class="sous">Ce que vaut un nom dépend du nombre de listes qui le nomment.</p></div>`;
     html += `<section class="carte" data-sec="j-liste"><h2>${titre("Liste noire", `${esc(j)} ${ANNEE}`,
-      "Les personnalités nommées, barrées quand elles sont mortes. Âge : au 1er janvier. Listes : nombre de joueurs qui ont nommé la personne ; la valeur (points si elle meurt) en dépend.")}</h2><div class="defil"><table>
+      "Les personnalités nommées, barrées quand elles sont mortes. Âge : au 1er janvier. Listes : nombre de joueurs qui ont nommé la personne ; la valeur (points si elle meurt) en dépend.")}</h2>${telListe}<div class="defil pc-seul"><table>
       <thead><tr><th>Personnalité</th><th>Pays</th><th class="num">Âge</th><th class="num">Listes</th><th class="num">Valeur</th><th>Décès</th></tr></thead>
       <tbody>${liste.map(id => { const p = perso[id], mort = morts[id] && morts[id].date;
         return `<tr><td class="${mort ? "mort" : ""}">${esc(p.nom)}</td><td>${esc(p.pays || "")}</td><td class="num">${p.age != null ? p.age : ""}</td>
           <td class="num">${nomin[id]}</td><td class="num">${nb(M.bareme(et.epoque, nomin[id]))}</td><td>${mort ? "☠ " + dateFr(mort) : ""}</td></tr>`; }).join("")}</tbody>
-    </table></div><p class="sous">${ligne.deces} décès, ${pts(ligne.points)}. « Listes » : nombre de joueurs qui ont nommé la personne ; la valeur en dépend.</p></section>`;
+    </table></div><p class="sous pc-seul">${ligne.deces} décès, ${pts(ligne.points)}. « Listes » : nombre de joueurs qui ont nommé la personne ; la valeur en dépend.</p></section>`;
   }
   html += `<section class="carte" id="bloc-arch-listes" data-sec="j-archives"></section>`;
   document.getElementById("fiche").innerHTML = html;

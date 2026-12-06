@@ -42,9 +42,13 @@ function podium(lignes, valeur, titre1) {
 // Texte différent sur PC et sur téléphone (style.css, sous 560 px)
 function pcTel(pc, tel) { return `<span class="sur-pc">${pc}</span><span class="sur-tel">${tel}</span>`; }
 
-function barre(v, max) {
+// Une décimale toujours écrite (« 5,0 », « 4,2 ») : taux du Flair sur téléphone, choix de Quentin du 06/12/2026
+const uneDec = x => x.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// tel (facultatif) : autre écriture du nombre sur téléphone
+function barre(v, max, tel) {
   const pc = max > 0 ? Math.max(0, v) / max * 100 : 0;
-  return `<div class="barre-val"><span class="v">${nb(v)}</span><span class="piste"><i style="width:${pc}%"></i></span></div>`;
+  return `<div class="barre-val"><span class="v">${tel ? pcTel(nb(v), tel) : nb(v)}</span><span class="piste"><i style="width:${pc}%"></i></span></div>`;
 }
 
 function evo(e) {
@@ -415,10 +419,10 @@ function blocHistorique(annee) {
     <div class="bascule" role="tablist"><button type="button" data-b="0" class="${vueHisto ? "" : "on"}">Classement aux points</button><button type="button" data-b="1" class="${vueHisto ? "on" : ""}">Tableau de chasse</button></div>
     <div class="grille b${vueHisto}">
       <div class="sous-bloc"><h3>Classement des fossoyeurs <small class="glose">(points)</small></h3>${podium(et.principal, l => pts(l.points))}
-        <table><thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Points</th><th class="num">Décès</th></tr></thead>
+        <table class="serre"><thead><tr><th class="centre">${pcTel("Rang", "#")}</th><th>Joueur</th><th>${pcTel("Points", "Pts")}</th><th class="num">Décès</th></tr></thead>
         <tbody>${et.principal.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td>${barre(l.points, maxP)}</td><td class="num">${l.deces}</td></tr>`).join("")}</tbody></table></div>
       <div class="sous-bloc"><h3>Tableau de chasse <small class="glose">(nombre de décès)</small></h3>${podium(et.annexe, l => l.deces + " décès")}
-        <table><thead><tr><th class="centre">Rang</th><th>Joueur</th><th class="num">Décès</th></tr></thead>
+        <table class="serre"><thead><tr><th class="centre">${pcTel("Rang", "#")}</th><th>Joueur</th><th class="num">Décès</th></tr></thead>
         <tbody>${et.annexe.map(l => `<tr><td class="rang">${l.rang}</td><td>${esc(l.nom)}</td><td class="num">${l.deces}</td></tr>`).join("")}</tbody></table></div>
     </div>`;
   brancherPuces("p-histo", blocHistorique);
@@ -431,7 +435,12 @@ function blocGlobal() {
   document.getElementById("bloc-global").innerHTML = `
     <h2>${titre("Le grand ossuaire", "total de toutes les années, année en cours comprise",
       "Les points ne se comparent pas d'une époque à l'autre (barèmes et longueur des listes différents) : ce total additionne des choses différentes. Victoires et podiums : années terminées seulement.")}</h2>
-    <div class="defil"><table>
+    <div class="tel-seul">${podium(g.map(c => ({ ...c, nom: c.joueur })), c => pts(c.points))}
+      <ol class="ossuaire-tel">${g.map(c => `<li><span class="rg">${c.rang}</span><span class="nom">${esc(c.joueur)}</span><b class="total">${nb(c.points)}<small> pts</small></b>
+        <span class="stats">${[[c.participations, "sais."], [c.deces, "déc."], [c.victoires, "vict."], [c.podiums, "pod."]].map(([v, l]) =>
+          `<span${v ? "" : ` class="zero"`}><b>${v}</b> ${l}</span>`).join("")}</span></li>`).join("")}</ol>
+      <p class="sous legende">sais. : saisons jouées · déc. : décès · vict. : victoires · pod. : podiums (années terminées)</p></div>
+    <div class="defil pc-seul"><table>
       <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>Points</th><th class="num">Participations</th><th class="num">Décès</th><th class="num">Victoires</th><th class="num">Podiums</th></tr></thead>
       <tbody>${g.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c.points, maxP)}</td>
         <td class="num">${c.participations}</td><td class="num">${c.deces}</td><td class="num">${c.victoires}</td><td class="num">${c.podiums}</td></tr>`).join("")}</tbody>
@@ -461,9 +470,10 @@ function blocTaux() {
         <div class="bascule" id="p-cle-tel" role="radiogroup" aria-labelledby="lib-taux-cle">${[["tauxPoints", "Points"], ["tauxDeces", "Décès"]].map(([v, l]) =>
           `<button type="button" role="radio" aria-checked="${v === tauxCle}" data-v="${v}" class="${v === tauxCle ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
     <p class="sous pc-seul">${esc(descEpoque(ep))}</p>
+    <div class="tel-seul">${podium(t.map(c => ({ ...c, nom: c.joueur })), c => `${uneDec(c[tauxCle])}&nbsp;${tauxCle === "tauxPoints" ? "pts" : "décès"} par&nbsp;saison`)}</div>
     <div class="defil"><table>
-      <thead><tr><th class="centre">Rang</th><th>Joueur</th><th>${pcTel(`${quoi} par participation`, `${quoi}<small>par participation</small>`)}</th><th class="num">${pcTel("Participations", "Saisons")}</th></tr></thead>
-      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle], max)}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
+      <thead><tr><th class="centre">${pcTel("Rang", "#")}</th><th>Joueur</th><th>${pcTel(`${quoi} par participation`, `${quoi}<small>par participation</small>`)}</th><th class="num">${pcTel("Participations", "Saisons")}</th></tr></thead>
+      <tbody>${t.map(c => `<tr><td class="rang">${c.rang}</td><td>${esc(c.joueur)}</td><td>${barre(c[tauxCle], max, uneDec(c[tauxCle]))}</td><td class="num">${c.participations}</td></tr>`).join("")}</tbody>
     </table></div>
 `;
   brancherPuces("p-epoque", v => { tauxEpoque = v; blocTaux(); });

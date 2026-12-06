@@ -306,8 +306,34 @@ svg.mini .cible-mini:hover{fill:color-mix(in srgb,var(--accent) 35%,transparent)
   #bloc-taux .bascule button.on{font-weight:750}
   #bloc-taux th small{display:block;font-size:10px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-2)}
   #bloc-taux :is(th,td):nth-child(4){text-align:center}
-  #bloc-taux .barre-val{gap:6px}
-  #bloc-taux .barre-val .v{min-width:34px}
+
+  /* Archives, retours de Quentin du 06/12/2026 (avis d'ERGONOMATOR) : tableaux sans barres alignés comme Suivi mortuaire,
+     podium du Flair et du grand ossuaire, ossuaire en deux lignes (points, puis une mini-grille de 4 chiffres) */
+  [data-onglet=archives] .piste{display:none}
+  [data-onglet=archives] .barre-val{justify-content:center}
+  [data-onglet=archives] .barre-val .v{min-width:0;text-align:center}
+  :is(#bloc-histo .serre,#bloc-taux table){table-layout:fixed;width:100%}
+  :is(#bloc-histo .serre,#bloc-taux table) :is(th,td):nth-child(1){width:30px;text-align:center}
+  :is(#bloc-histo .serre,#bloc-taux table) td:nth-child(2){overflow-wrap:anywhere}
+  #bloc-histo .serre :is(th,td):nth-child(n+3){width:24%;text-align:center}
+  #bloc-taux :is(th,td):nth-child(3){width:30%;text-align:center}
+  #bloc-taux :is(th,td):nth-child(4){width:22%}
+  #bloc-taux :is(th,td):nth-child(n+3){padding-left:2px;padding-right:2px}
+  #bloc-taux th:nth-child(4){letter-spacing:0}
+  :is(#bloc-taux,#bloc-global) .podium{margin-bottom:10px}
+  .ossuaire-tel{list-style:none;margin:0;padding:0}
+  .ossuaire-tel li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;align-items:baseline;padding:7px 2px 7px 0;border-bottom:1px solid var(--grid)}
+  .ossuaire-tel .rg{text-align:center;font-variant-numeric:tabular-nums}
+  .ossuaire-tel .nom{font-weight:600;overflow-wrap:anywhere}
+  .ossuaire-tel .total{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ossuaire-tel .total small{font-size:11px;font-weight:500;color:var(--ink-2)}
+  .ossuaire-tel .stats{grid-column:2/4;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:2px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+  .ossuaire-tel .stats b{display:inline-block;min-width:1.3em;text-align:right;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+  .ossuaire-tel .stats .zero b{color:var(--ink-2);font-weight:500}
+  #bloc-global .legende{font-size:11.5px;margin:8px 0 0}
+  /* Filet (ERGONOMATOR : en dernier, une fois les tableaux corrigés) : la page ne glisse plus de côté au pouce.
+     Seulement sur les onglets refaits pour le téléphone, vérifiés sans débordement à 280 px. */
+  :is([data-onglet=global],[data-onglet=archives],[data-onglet=joueur]) main{overflow-x:clip}
 }
 
 /* onglet Administration */

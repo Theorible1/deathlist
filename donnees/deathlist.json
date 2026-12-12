@@ -258,6 +258,14 @@
    "confiance": "déclaré par l'administrateur",
    "source": "https://fr.wikipedia.org/wiki/Ginette_Kolinka",
    "validee_par": "administrateur, 10 déc. 2026"
+  },
+  {
+   "id": "ethel-caterham",
+   "nom": "Ethel Caterham",
+   "date": "2026-12-12",
+   "confiance": "déclaré par l'administrateur",
+   "source": "https://fr.wikipedia.org/wiki/Ethel_Caterham",
+   "validee_par": "administrateur, 12 déc. 2026"
   }
  ],
  "editions": [
@@ -6925,8 +6933,8 @@
      "joueurs": [
       "Simon"
      ],
-     "points": 6,
-     "deces": 4,
+     "points": 7,
+     "deces": 5,
      "liste": [
       "ethel-caterham",
       "alan-greenspan",
@@ -6949,8 +6957,8 @@
      "joueurs": [
       "Thibaut"
      ],
-     "points": 4,
-     "deces": 3,
+     "points": 5,
+     "deces": 4,
      "liste": [
       "ethel-caterham",
       "mel-brooks",
@@ -7045,8 +7053,8 @@
      "joueurs": [
       "Alexis"
      ],
-     "points": 2,
-     "deces": 2,
+     "points": 3,
+     "deces": 3,
      "liste": [
       "ethel-caterham",
       "david-attenborough",
@@ -7926,5 +7934,5 @@
   "Herbert Blomstedt (4/11/2026) : date ajoutée après la validation de Gaël",
   "Nigel Starmer-Smith (26/11/2026) : décès signalé par Gaël le 01/12/2026, date lue sur Wikipédia"
  ],
- "derniere_modification": "2026-12-10"
+ "derniere_modification": "2026-12-12"
 }
